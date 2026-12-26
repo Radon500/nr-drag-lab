@@ -63,12 +63,6 @@
     }
     .swatch.active { border-color:#fff; box-shadow:0 0 0 2px var(--red); transform:scale(1.08); }
     .swatch.stock-swatch { background:conic-gradient(#475569 0 90deg, #cbd5e1 90deg 180deg, #475569 180deg 270deg, #cbd5e1 270deg); }
-    .paint-box { background:#0d1017; border:1px solid #262b38; border-radius:12px; padding:11px; margin-bottom:10px; }
-    .paint-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-    .paint-title { font-weight:800; font-size:13px; }
-    .slider-row { margin-top:8px; }
-    .slider-lbl { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:700; margin-bottom:4px; }
-    input[type="range"] { width:100%; accent-color:var(--red); }
     label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:8px 0 4px; }
     select, input:not([type="range"]) {
       width:100%; background:#0b0e14; border:1px solid #282d3a; color:var(--text);
@@ -81,7 +75,6 @@
     }
     .btn.secondary { background:linear-gradient(180deg, #2d3240 0%, #1c202a 100%); border-color:#3d4456; }
     .btn.ok { background:linear-gradient(180deg, #29d668 0%, #169c46 100%); border-color:#4ef088; }
-    .btn.shift-hot { background:linear-gradient(180deg, #facc15 0%, #ca8a04 100%); color:#090a0d; }
     .btn.small { padding:7px 11px; font-size:11px; width:auto; margin-top:0; }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
     .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -109,8 +102,6 @@
     .hud-val.accent { color:#ff4d5d; }
     .rpm-head { display:flex; justify-content:space-between; font-size:10px; font-weight:800; color:var(--muted); margin-bottom:4px; }
     .shift-led { padding:2px 7px; border-radius:6px; background:#1a1e28; color:#4b5563; }
-    .shift-led.active { background:var(--ok); color:#052e16; }
-    .shift-led.over { background:var(--red); color:#fff; }
     .rpm-wrap { background:#06080b; border:1px solid #262c3a; border-radius:8px; height:12px; overflow:hidden; position:relative; }
     .rpm-zone { position:absolute; top:0; bottom:0; left:76%; width:18%; background:rgba(34,197,94,0.22); }
     .rpm-bar { height:100%; width:12%; background:linear-gradient(90deg, #22c55e, #facc15 70%, #ef4444); }
@@ -405,10 +396,8 @@
       return false;
     };
 
-    // 1. Подписанная ссылка из текущего URL (как в Safari и в кнопке Mini App)
     if (await trySignedLink(location.search, true)) return;
 
-    // 2. Восстановление сохранённой сессии из localStorage
     try {
       const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
       if (saved && saved.user && saved.token) {
@@ -426,13 +415,11 @@
       }
     } catch (e) {}
 
-    // 3. Последняя сохранённая подписанная ссылка
     try {
       const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
       if (await trySignedLink(lastSearch, false)) return;
     } catch (e) {}
 
-    // 4. Запасной tgAuth только если ссылки и сессии нет
     if (tg && tg.initData) {
       try {
         const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
@@ -441,7 +428,7 @@
           setMsg('');
           return;
         }
-        setMsg(res && res.error ? res.error : 'Автологин Telegram недоступен');
+        setMsg((res && res.error) || 'Автологин Telegram недоступен');
       } catch (e) {
         setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e)));
       }
@@ -770,7 +757,12 @@
     const stage = document.getElementById('carStage');
     const msgEl = document.getElementById('authMsg');
     try {
-      const data = await apiPost({ action: 'bootstrap' });
+      let data = await apiPost({ action: 'bootstrap' });
+      if (!data || !data.ok) {
+        const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+        const r = await withTimeout(fetch(API_URL + sep + 'action=bootstrap'), 12000, 'GET bootstrap');
+        data = await r.json();
+      }
       if (!data || !data.ok) {
         const err = (data && data.error) || 'Не удалось загрузить каталог';
         if (stage) stage.innerHTML = `<div class="no-sprite">${err}</div>`;
@@ -795,8 +787,13 @@
   }
 
   (async () => {
+    const stage = document.getElementById('carStage');
     try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
-    try { await authenticateOnStart(); } catch (e) {}
+    try {
+      if (stage) stage.innerHTML = '<div class="no-sprite">Шаг 1: вход...</div>';
+      await authenticateOnStart();
+    } catch (e) {}
+    if (stage) stage.innerHTML = '<div class="no-sprite">Шаг 2: каталог...</div>';
     await loadBootstrap();
   })();
 </script>
