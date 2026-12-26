@@ -361,33 +361,64 @@
     el.textContent = `${state.user.Nickname} • ${bal}`;
   }
 
-  async function authenticateOnStart() {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+async function authenticateOnStart() {
+  const msgEl = document.getElementById('authMsg');
+  const setMsg = (txt) => { if (msgEl) msgEl.textContent = txt; };
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
 
-    // 1. Автологин в Telegram Mini App через initData
-    if (tg && tg.initData) {
-      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
-      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); return; }
-    }
-
-    // 2. Автологин по подписанной ссылке из Safari (?u=...&s=...)
-    const q = new URLSearchParams(location.search);
-    if (q.get('u') && q.get('s')) {
-      const res = await apiPost({ action: 'signedAuth', userId: q.get('u'), sig: q.get('s') });
-      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); return; }
-    }
-
-    // 3. Восстановление сохранённой сессии из localStorage
+  // 1. Запасной автологин по подписанной ссылке (?u=...&s=...)
+  const q = new URLSearchParams(location.search);
+  const u = q.get('u');
+  const s = q.get('s');
+  if (u && s) {
     try {
-      const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
-      if (saved && saved.user && saved.token) {
-        saveAuth(saved.user, saved.token);
-        const fresh = await apiPost({ action: 'getUser', userId: saved.user.UserID, sessionToken: saved.token });
-        if (fresh && fresh.ok && fresh.user) saveAuth(fresh.user, saved.token);
+      const res = await apiPost({ action: 'signedAuth', userId: u, sig: s });
+      if (res && res.ok && res.user) {
+        saveAuth(res.user, res.sessionToken);
+        try { localStorage.setItem('nr_drag_signed_link', location.search); } catch (e) {}
+        setMsg('');
+        return;
       }
-    } catch (e) {}
+      setMsg('signedAuth: ' + (res && res.error ? res.error : 'ошибка'));
+    } catch (e) {
+      setMsg('signedAuth сеть: ' + e.message);
+    }
   }
+
+  // 2. Автологин в Telegram Mini App через initData
+  if (tg && tg.initData) {
+    try {
+      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
+      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); setMsg(''); return; }
+      setMsg('tgAuth: ' + (res && res.error ? res.error : 'нет user'));
+    } catch (e) {
+      setMsg('tgAuth сеть: ' + e.message);
+    }
+  }
+
+  // 3. Восстановление из localStorage
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (saved && saved.user && saved.token) {
+      saveAuth(saved.user, saved.token);
+      const fresh = await apiPost({ action: 'getUser', userId: saved.user.UserID, sessionToken: saved.token });
+      if (fresh && fresh.ok && fresh.user) { saveAuth(fresh.user, saved.token); setMsg(''); return; }
+      setMsg('getUser: ' + (fresh && fresh.error ? fresh.error : 'сессия истекла'));
+    }
+  } catch (e) {}
+
+  // 4. Запасной повтор по последней сохранённой ссылке (если WebView открыл корень без query)
+  try {
+    const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
+    const lp = new URLSearchParams(lastSearch);
+    if (lp.get('u') && lp.get('s')) {
+      const res = await apiPost({ action: 'signedAuth', userId: lp.get('u'), sig: lp.get('s') });
+      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); setMsg(''); }
+    }
+  } catch (e) {}
+}
+
 
   async function doLogin() {
     const nick = document.getElementById('nickInput').value.trim();
