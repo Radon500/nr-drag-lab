@@ -63,6 +63,9 @@
     }
     .swatch.active { border-color:#fff; box-shadow:0 0 0 2px var(--red); transform:scale(1.08); }
     .swatch.stock-swatch { background:conic-gradient(#475569 0 90deg, #cbd5e1 90deg 180deg, #475569 180deg 270deg, #cbd5e1 270deg); }
+    .paint-box { background:#0d1017; border:1px solid #262b38; border-radius:12px; padding:11px; margin-bottom:10px; }
+    .paint-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .paint-title { font-weight:800; font-size:13px; }
     label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:8px 0 4px; }
     select, input:not([type="range"]) {
       width:100%; background:#0b0e14; border:1px solid #282d3a; color:var(--text);
@@ -306,7 +309,7 @@
   const state = {
     cars:[], carTree:{}, leaderboard:[], challenges:[], upgrades:[],
     shopCat:'engine', lbClass:'ALL', user:null, sessionToken:'', currentCar:null,
-    selectedDrive:'RWD', carImg:null, imgCache:{}, paintMap:{}, spriteReqId:0,
+    selectedDrive:'RWD', carImg:null, paintedImg:null, imgCache:{}, paintMap:{}, spriteReqId:0,
     temp:25, isBurning:false, burnTimer:null, timers:[], greenAt:0, phase:'idle',
     raceRaf:null, dist:0, speedKmh:0, gear:1, maxGears:5, rpm:0.15,
     etStart:0, rtMs:0, targetEt:12, targetTrap:190, shiftsTotal:4, shiftsDone:0, shiftsPerfect:0,
@@ -344,9 +347,21 @@
   function saveAuth(user, token) {
     state.user = user;
     if (token) state.sessionToken = token;
+    if (user && user.CarID && user.Color && String(user.Color).trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(user.Color);
+        if (parsed && parsed.body && parsed.body.id && !state.paintMap[String(user.CarID)]) {
+          const preset = BODY_PRESETS.find(x => x.id === parsed.body.id) || parsed.body;
+          state.paintMap[String(user.CarID)] = { body: preset };
+        }
+      } catch (e) {}
+    }
     try { localStorage.setItem(AUTH_KEY, JSON.stringify({ user, token: state.sessionToken })); } catch (e) {}
     updateUserBadge();
     renderAuthCard();
+    renderGaragePalette();
+    updatePaintedSprite();
+    renderStage();
     renderShop();
     renderLb();
   }
@@ -451,14 +466,82 @@
   }
 
   function getCarPaint(carId) {
-    return state.paintMap[String(carId || '')] || { body: BODY_PRESETS[0] };
+    const saved = state.paintMap[String(carId || '')];
+    if (saved && saved.body && saved.body.id) {
+      const matched = BODY_PRESETS.find(x => x.id === saved.body.id);
+      return { body: matched || saved.body };
+    }
+    return { body: BODY_PRESETS[0] };
+  }
+
+  function updatePaintedSprite() {
+    state.paintedImg = null;
+    const img = state.carImg;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+    const paint = state.currentCar ? getCarPaint(state.currentCar.ID) : { body: BODY_PRESETS[0] };
+    const preset = (paint && paint.body) || BODY_PRESETS[0];
+    if (!preset || preset.mode === 'stock') {
+      state.paintedImg = img;
+      return;
+    }
+
+    const maxDim = 900;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+
+    octx.clearRect(0, 0, w, h);
+    octx.globalCompositeOperation = 'source-over';
+    octx.globalAlpha = 1;
+    octx.drawImage(img, 0, 0, w, h);
+
+    if (preset.mode === 'neutral') {
+      octx.globalCompositeOperation = 'saturation';
+      octx.globalAlpha = 1;
+      octx.fillStyle = '#808080';
+      octx.fillRect(0, 0, w, h);
+
+      if (preset.bright < 50) {
+        octx.globalCompositeOperation = 'multiply';
+        octx.globalAlpha = 0.78;
+        octx.fillStyle = '#222630';
+        octx.fillRect(0, 0, w, h);
+      } else {
+        octx.globalCompositeOperation = 'screen';
+        octx.globalAlpha = 0.48;
+        octx.fillStyle = '#e5e7eb';
+        octx.fillRect(0, 0, w, h);
+      }
+    } else if (preset.mode === 'tint') {
+      octx.globalCompositeOperation = 'color';
+      octx.globalAlpha = 0.92;
+      octx.fillStyle = preset.hex;
+      octx.fillRect(0, 0, w, h);
+
+      octx.globalCompositeOperation = 'multiply';
+      octx.globalAlpha = 0.32;
+      octx.fillStyle = preset.hex;
+      octx.fillRect(0, 0, w, h);
+    }
+
+    octx.globalCompositeOperation = 'destination-in';
+    octx.globalAlpha = 1;
+    octx.drawImage(img, 0, 0, w, h);
+
+    state.paintedImg = off;
   }
 
   function renderGaragePalette() {
     const cur = state.currentCar ? getCarPaint(state.currentCar.ID).body.id : 'stock';
     document.getElementById('garagePalette').innerHTML = BODY_PRESETS.map(p =>
       `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${cur === p.id ? 'active' : ''}"
-        style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" onclick="pickBody('${p.id}')"></button>`
+        style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="pickBody('${p.id}')"></button>`
     ).join('');
   }
 
@@ -467,7 +550,11 @@
     const p = BODY_PRESETS.find(x => x.id === id) || BODY_PRESETS[0];
     state.paintMap[String(state.currentCar.ID)] = { body: p };
     try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
-    renderGaragePalette(); renderStage(); drawStrip();
+    updatePaintedSprite();
+    renderGaragePalette();
+    renderStage();
+    drawStrip();
+    if (state.shopCat === 'paint') renderShop();
     if (state.user && state.sessionToken) {
       apiPost({ action: 'saveCarPaint', userId: state.user.UserID, sessionToken: state.sessionToken, carId: state.currentCar.ID, paintJson: JSON.stringify({ body: p }) });
     }
@@ -580,6 +667,7 @@
   async function loadSprite(car) {
     const reqId = ++state.spriteReqId;
     state.carImg = null;
+    state.paintedImg = null;
     const stage = document.getElementById('carStage');
     const rawUrl = String(car.PhotoURL || '').trim();
     if (!rawUrl) {
@@ -596,6 +684,7 @@
         if (reqId !== state.spriteReqId) return;
         stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
         state.carImg = img;
+        updatePaintedSprite();
         renderStage();
         drawStrip();
         return;
@@ -621,6 +710,7 @@
         state.imgCache[rawUrl] = url;
         stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
         state.carImg = img;
+        updatePaintedSprite();
         renderStage();
         drawStrip();
         return;
@@ -638,6 +728,7 @@
         state.imgCache[rawUrl] = res.dataUrl;
         stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
         state.carImg = img;
+        updatePaintedSprite();
         renderStage();
         drawStrip();
         return;
@@ -654,13 +745,17 @@
 
   function renderStage() {
     const c = document.getElementById('stageCanvas');
-    if (!c || !state.carImg) return;
+    const sprite = state.paintedImg || state.carImg;
+    if (!c || !sprite) return;
+    const sw = sprite.naturalWidth || sprite.width;
+    const sh = sprite.naturalHeight || sprite.height;
+    if (!sw || !sh) return;
     const ctx = c.getContext('2d');
     c.width = c.clientWidth || 480; c.height = 206;
-    const s = Math.min((c.width * 0.9) / state.carImg.naturalWidth, 160 / state.carImg.naturalHeight);
-    const dw = state.carImg.naturalWidth * s, dh = state.carImg.naturalHeight * s;
+    const s = Math.min((c.width * 0.9) / sw, 160 / sh);
+    const dw = sw * s, dh = sh * s;
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.drawImage(state.carImg, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    ctx.drawImage(sprite, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
   }
 
   function setShopCat(cat) {
@@ -690,7 +785,22 @@
     document.getElementById('statHp').textContent = `${st.hp} л.с.`;
     document.getElementById('statWeight').textContent = `${st.weight} кг`;
     document.getElementById('statBonus').textContent = `-${st.bonusEt.toFixed(2)} с`;
-    if (state.shopCat === 'paint') { el.innerHTML = '<div class="shop-meta">Быстрый выбор цвета доступен в Гараже.</div>'; return; }
+    if (state.shopCat === 'paint') {
+      const cur = car ? getCarPaint(car.ID).body.id : 'stock';
+      const curPreset = BODY_PRESETS.find(x => x.id === cur) || BODY_PRESETS[0];
+      el.innerHTML = `
+        <div class="paint-box">
+          <div class="paint-head"><span class="paint-title">Цвет кузова</span><span class="shop-meta">${curPreset.name}</span></div>
+          <div class="palette-bar">
+            ${BODY_PRESETS.map(p =>
+              `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${cur === p.id ? 'active' : ''}"
+                style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="pickBody('${p.id}')"></button>`
+            ).join('')}
+          </div>
+          <div class="shop-meta">Смена цвета бесплатная и применяется в Гараже и на треке.</div>
+        </div>`;
+      return;
+    }
     const layout = (car && car.Layout) || 'longitudinal';
     const items = state.upgrades.filter(i => i.cat === state.shopCat && (i.layout === 'all' || i.layout === layout));
     el.innerHTML = items.map(item => {
@@ -786,7 +896,8 @@
     ctx.fillStyle = '#0d1017'; ctx.fillRect(0, 0, c.width, 108);
     ctx.fillStyle = '#181c24'; ctx.fillRect(0, 108, c.width, 68);
     const x = 24 + Math.min(1, state.dist / 402) * 250;
-    if (state.carImg) ctx.drawImage(state.carImg, x, 62, 190, 88);
+    const sprite = state.paintedImg || state.carImg;
+    if (sprite) ctx.drawImage(sprite, x, 62, 190, 88);
     else { ctx.fillStyle = '#e11d2e'; ctx.fillRect(x + 20, 96, 150, 34); }
   }
 
