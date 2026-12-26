@@ -306,7 +306,7 @@
   const state = {
     cars:[], carTree:{}, leaderboard:[], challenges:[], upgrades:[],
     shopCat:'engine', lbClass:'ALL', user:null, sessionToken:'', currentCar:null,
-    selectedDrive:'RWD', carImg:null, imgCache:{}, paintMap:{},
+    selectedDrive:'RWD', carImg:null, imgCache:{}, paintMap:{}, spriteReqId:0,
     temp:25, isBurning:false, burnTimer:null, timers:[], greenAt:0, phase:'idle',
     raceRaf:null, dist:0, speedKmh:0, gear:1, maxGears:5, rpm:0.15,
     etStart:0, rtMs:0, targetEt:12, targetTrap:190, shiftsTotal:4, shiftsDone:0, shiftsPerfect:0,
@@ -323,14 +323,14 @@
     return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timerId));
   }
 
-  async function apiPost(payload) {
+  async function apiPost(payload, timeoutMs = 12000) {
     const resp = await withTimeout(
       fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       }),
-      12000,
+      timeoutMs,
       'API'
     );
     const text = await resp.text();
@@ -550,20 +550,106 @@
 
   function onDriveChange() { state.selectedDrive = document.getElementById('carDriveSelect').value; renderShop(); }
 
+  function loadImageUrl(url, ms = 7000) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        reject(new Error('таймаут'));
+      }, ms);
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (img.naturalWidth > 0) resolve(img);
+        else reject(new Error('пустой файл'));
+      };
+      img.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(new Error('не загрузился'));
+      };
+      img.src = url;
+    });
+  }
+
   async function loadSprite(car) {
+    const reqId = ++state.spriteReqId;
     state.carImg = null;
     const stage = document.getElementById('carStage');
-    if (!car.PhotoURL) { stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>'; return; }
-    let src = state.imgCache[car.PhotoURL];
-    if (!src) {
-      const res = await apiPost({ action: 'getCarImage', photoUrl: car.PhotoURL });
-      if (!res || !res.ok || !res.dataUrl) { stage.innerHTML = '<div class="no-sprite">Спрайт недоступен</div>'; return; }
-      src = res.dataUrl; state.imgCache[car.PhotoURL] = src;
+    const rawUrl = String(car.PhotoURL || '').trim();
+    if (!rawUrl) {
+      stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>';
+      return;
     }
-    stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
-    const img = new Image();
-    img.onload = () => { state.carImg = img; renderStage(); drawStrip(); };
-    img.src = src;
+
+    stage.innerHTML = '<div class="no-sprite">Загрузка спрайта...</div>';
+
+    const cached = state.imgCache[rawUrl];
+    if (cached) {
+      try {
+        const img = await loadImageUrl(cached, 5000);
+        if (reqId !== state.spriteReqId) return;
+        stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
+        state.carImg = img;
+        renderStage();
+        drawStrip();
+        return;
+      } catch (e) {
+        delete state.imgCache[rawUrl];
+      }
+    }
+
+    const m = rawUrl.match(/[?&]id=([^&]+)/) || rawUrl.match(/\/d\/([^/?]+)/);
+    const directCandidates = [];
+    if (m && m[1]) {
+      directCandidates.push('https://lh3.googleusercontent.com/d/' + m[1] + '=w1000');
+      directCandidates.push('https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1000');
+    }
+    if (!directCandidates.includes(rawUrl)) directCandidates.push(rawUrl);
+
+    let lastErr = '';
+    for (let i = 0; i < directCandidates.length; i++) {
+      try {
+        const url = directCandidates[i];
+        const img = await loadImageUrl(url, 6000);
+        if (reqId !== state.spriteReqId) return;
+        state.imgCache[rawUrl] = url;
+        stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
+        state.carImg = img;
+        renderStage();
+        drawStrip();
+        return;
+      } catch (e) {
+        lastErr = e && e.message ? e.message : String(e);
+      }
+    }
+
+    try {
+      const res = await apiPost({ action: 'getCarImage', photoUrl: rawUrl }, 20000);
+      if (reqId !== state.spriteReqId) return;
+      if (res && res.ok && res.dataUrl) {
+        const img = await loadImageUrl(res.dataUrl, 8000);
+        if (reqId !== state.spriteReqId) return;
+        state.imgCache[rawUrl] = res.dataUrl;
+        stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
+        state.carImg = img;
+        renderStage();
+        drawStrip();
+        return;
+      }
+      lastErr = (res && res.error) || 'ошибка API';
+    } catch (e) {
+      lastErr = e && e.message ? e.message : String(e);
+    }
+
+    if (reqId === state.spriteReqId) {
+      stage.innerHTML = `<div class="no-sprite">Спрайт недоступен (${lastErr})</div>`;
+    }
   }
 
   function renderStage() {
@@ -787,13 +873,8 @@
   }
 
   (async () => {
-    const stage = document.getElementById('carStage');
     try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
-    try {
-      if (stage) stage.innerHTML = '<div class="no-sprite">Шаг 1: вход...</div>';
-      await authenticateOnStart();
-    } catch (e) {}
-    if (stage) stage.innerHTML = '<div class="no-sprite">Шаг 2: каталог...</div>';
+    try { await authenticateOnStart(); } catch (e) {}
     await loadBootstrap();
   })();
 </script>
