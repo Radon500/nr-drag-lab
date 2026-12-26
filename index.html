@@ -322,13 +322,32 @@
     exhaustFlash:0, smoke:[]
   };
 
-  async function apiPost(payload) {
-    const resp = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+  function withTimeout(promise, ms, label) {
+    let timerId;
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        reject(new Error((label || 'Запрос') + ' превысил таймаут ' + Math.round(ms / 1000) + ' сек'));
+      }, ms);
     });
-    return resp.json();
+    return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timerId));
+  }
+
+  async function apiPost(payload) {
+    const resp = await withTimeout(
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }),
+      12000,
+      'API'
+    );
+    const text = await resp.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: 'Некорректный ответ API (HTTP ' + resp.status + ')' };
+    }
   }
 
   function saveAuth(user, token) {
@@ -361,120 +380,79 @@
     el.textContent = `${state.user.Nickname} • ${bal}`;
   }
 
-async function authenticateOnStart() {
-  const msgEl = document.getElementById('authMsg');
-  const setMsg = (txt) => { if (msgEl) msgEl.textContent = txt; };
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); }
+  async function authenticateOnStart() {
+    const msgEl = document.getElementById('authMsg');
+    const setMsg = (txt) => { if (msgEl) msgEl.textContent = txt; };
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
 
-  const trySignedLink = async (searchStr, persist) => {
-    const q = new URLSearchParams(searchStr || '');
-    const u = q.get('u');
-    const s = q.get('s');
-    if (!u || !s) return false;
-    try {
-      const res = await apiPost({ action: 'signedAuth', userId: u, sig: s });
-      if (res && res.ok && res.user) {
-        saveAuth(res.user, res.sessionToken);
-        if (persist) {
-          try { localStorage.setItem('nr_drag_signed_link', searchStr); } catch (e) {}
+    const trySignedLink = async (searchStr, persist) => {
+      const q = new URLSearchParams(searchStr || '');
+      const u = q.get('u');
+      const s = q.get('s');
+      if (!u || !s) return false;
+      try {
+        const res = await apiPost({ action: 'signedAuth', userId: u, sig: s });
+        if (res && res.ok && res.user) {
+          saveAuth(res.user, res.sessionToken);
+          if (persist) {
+            try { localStorage.setItem('nr_drag_signed_link', searchStr); } catch (e) {}
+          }
+          setMsg('');
+          return true;
         }
-        setMsg('');
-        return true;
+      } catch (e) {}
+      return false;
+    };
+
+    // 1. Подписанная ссылка из текущего URL (как в Safari и в кнопке Mini App)
+    if (await trySignedLink(location.search, true)) return;
+
+    // 2. Восстановление сохранённой сессии из localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (saved && saved.user && saved.token) {
+        saveAuth(saved.user, saved.token);
+        const fresh = await apiPost({
+          action: 'getUser',
+          userId: saved.user.UserID,
+          sessionToken: saved.token
+        });
+        if (fresh && fresh.ok && fresh.user) {
+          saveAuth(fresh.user, saved.token);
+          setMsg('');
+          return;
+        }
       }
     } catch (e) {}
-    return false;
-  };
 
-  // 1. Подписанная ссылка из текущего URL (как в Safari и в кнопке Mini App)
-  if (await trySignedLink(location.search, true)) return;
-
-  // 2. Восстановление сохранённой сессии из localStorage
-  try {
-    const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
-    if (saved && saved.user && saved.token) {
-      saveAuth(saved.user, saved.token);
-      const fresh = await apiPost({
-        action: 'getUser',
-        userId: saved.user.UserID,
-        sessionToken: saved.token
-      });
-      if (fresh && fresh.ok && fresh.user) {
-        saveAuth(fresh.user, saved.token);
-        setMsg('');
-        return;
-      }
-    }
-  } catch (e) {}
-
-  // 3. Последняя сохранённая подписанная ссылка
-  try {
-    const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
-    if (await trySignedLink(lastSearch, false)) return;
-  } catch (e) {}
-
-  // 4. Запасной tgAuth только если ссылки и сессии нет
-  if (tg && tg.initData) {
+    // 3. Последняя сохранённая подписанная ссылка
     try {
-      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
-      if (res && res.ok && res.user) {
-        saveAuth(res.user, res.sessionToken);
-        setMsg('');
-        return;
+      const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
+      if (await trySignedLink(lastSearch, false)) return;
+    } catch (e) {}
+
+    // 4. Запасной tgAuth только если ссылки и сессии нет
+    if (tg && tg.initData) {
+      try {
+        const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
+        if (res && res.ok && res.user) {
+          saveAuth(res.user, res.sessionToken);
+          setMsg('');
+          return;
+        }
+        setMsg(res && res.error ? res.error : 'Автологин Telegram недоступен');
+      } catch (e) {
+        setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e)));
       }
-      setMsg(res && res.error ? res.error : 'Автологин Telegram недоступен');
-    } catch (e) {
-      setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e)));
     }
   }
-}
-
-
-  // 2. Автологин в Telegram Mini App через initData
-let tgErr = '';
-if (tg && tg.initData) {
-  try {
-    const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
-    if (res && res.ok && res.user) {
-      saveAuth(res.user, res.sessionToken);
-      setMsg('');
-      return;
-    }
-    tgErr = 'tgAuth: ' + (res && res.error ? res.error : 'нет user');
-  } catch (e) {
-    tgErr = 'tgAuth сеть: ' + e.message;
-  }
-}
-
-
-  // 3. Восстановление из localStorage
-  try {
-    const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
-    if (saved && saved.user && saved.token) {
-      saveAuth(saved.user, saved.token);
-      const fresh = await apiPost({ action: 'getUser', userId: saved.user.UserID, sessionToken: saved.token });
-      if (fresh && fresh.ok && fresh.user) { saveAuth(fresh.user, saved.token); setMsg(''); return; }
-      setMsg('getUser: ' + (fresh && fresh.error ? fresh.error : 'сессия истекла'));
-    }
-  } catch (e) {}
-
-  // 4. Запасной повтор по последней сохранённой ссылке (если WebView открыл корень без query)
-  try {
-    const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
-    const lp = new URLSearchParams(lastSearch);
-    if (lp.get('u') && lp.get('s')) {
-      const res = await apiPost({ action: 'signedAuth', userId: lp.get('u'), sig: lp.get('s') });
-      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); setMsg(''); }
-    }
-  } catch (e) {}
-}
-if (!state.user && tgErr) setMsg(tgErr);.
 
   async function doLogin() {
     const nick = document.getElementById('nickInput').value.trim();
     const pin = document.getElementById('pinInput').value.trim();
     const res = await apiPost({ action: 'login', nickname: nick, pin });
-    if (!res || !res.ok) { document.getElementById('authMsg').textContent = res.error || 'Ошибка входа'; return; }
+    if (!res || !res.ok) { document.getElementById('authMsg').textContent = (res && res.error) || 'Ошибка входа'; return; }
     saveAuth(res.user, res.sessionToken);
   }
 
@@ -653,7 +631,7 @@ if (!state.user && tgErr) setMsg(tgErr);.
   async function buyUpgrade(itemId) {
     if (!state.user || !state.sessionToken) { alert('Войдите в профиль'); return; }
     const res = await apiPost({ action:'buyUpgrade', userId:state.user.UserID, sessionToken:state.sessionToken, itemId });
-    if (!res || !res.ok) { alert(res.error || 'Ошибка'); return; }
+    if (!res || !res.ok) { alert((res && res.error) || 'Ошибка'); return; }
     state.user.Credits = res.credits; state.user[res.field] = res.value;
     saveAuth(state.user, state.sessionToken);
   }
@@ -789,17 +767,36 @@ if (!state.user && tgErr) setMsg(tgErr);.
   function toggleSound() {}
 
   async function loadBootstrap() {
-    const data = await apiPost({ action: 'bootstrap' });
-    if (!data || !data.ok) return;
-    state.cars = data.cars || []; state.leaderboard = data.leaderboard || [];
-    state.challenges = data.challenges || []; state.upgrades = data.upgrades || [];
-    populateSelectors(state.currentCar ? state.currentCar.ID : (state.user && state.user.CarID));
-    renderChallenges(); renderLb();
+    const stage = document.getElementById('carStage');
+    const msgEl = document.getElementById('authMsg');
+    try {
+      const data = await apiPost({ action: 'bootstrap' });
+      if (!data || !data.ok) {
+        const err = (data && data.error) || 'Не удалось загрузить каталог';
+        if (stage) stage.innerHTML = `<div class="no-sprite">${err}</div>`;
+        if (msgEl && !state.user) msgEl.textContent = err;
+        return;
+      }
+      state.cars = data.cars || [];
+      state.leaderboard = data.leaderboard || [];
+      state.challenges = data.challenges || [];
+      state.upgrades = data.upgrades || [];
+      if (!state.cars.length && stage) {
+        stage.innerHTML = '<div class="no-sprite">Каталог пуст</div>';
+      }
+      populateSelectors(state.currentCar ? state.currentCar.ID : (state.user && state.user.CarID));
+      renderChallenges();
+      renderLb();
+    } catch (err) {
+      const errText = 'Ошибка загрузки каталога: ' + (err && err.message ? err.message : String(err));
+      if (stage) stage.innerHTML = `<div class="no-sprite">${errText}</div>`;
+      if (msgEl && !state.user) msgEl.textContent = errText;
+    }
   }
 
   (async () => {
     try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
-    await authenticateOnStart();
+    try { await authenticateOnStart(); } catch (e) {}
     await loadBootstrap();
   })();
 </script>
