@@ -367,24 +367,68 @@ async function authenticateOnStart() {
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
-  // 1. Запасной автологин по подписанной ссылке (?u=...&s=...)
-  const q = new URLSearchParams(location.search);
-  const u = q.get('u');
-  const s = q.get('s');
-  if (u && s) {
+  const trySignedLink = async (searchStr, persist) => {
+    const q = new URLSearchParams(searchStr || '');
+    const u = q.get('u');
+    const s = q.get('s');
+    if (!u || !s) return false;
     try {
       const res = await apiPost({ action: 'signedAuth', userId: u, sig: s });
       if (res && res.ok && res.user) {
         saveAuth(res.user, res.sessionToken);
-        try { localStorage.setItem('nr_drag_signed_link', location.search); } catch (e) {}
+        if (persist) {
+          try { localStorage.setItem('nr_drag_signed_link', searchStr); } catch (e) {}
+        }
+        setMsg('');
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  };
+
+  // 1. Подписанная ссылка из текущего URL (как в Safari и в кнопке Mini App)
+  if (await trySignedLink(location.search, true)) return;
+
+  // 2. Восстановление сохранённой сессии из localStorage
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (saved && saved.user && saved.token) {
+      saveAuth(saved.user, saved.token);
+      const fresh = await apiPost({
+        action: 'getUser',
+        userId: saved.user.UserID,
+        sessionToken: saved.token
+      });
+      if (fresh && fresh.ok && fresh.user) {
+        saveAuth(fresh.user, saved.token);
         setMsg('');
         return;
       }
-      setMsg('signedAuth: ' + (res && res.error ? res.error : 'ошибка'));
+    }
+  } catch (e) {}
+
+  // 3. Последняя сохранённая подписанная ссылка
+  try {
+    const lastSearch = localStorage.getItem('nr_drag_signed_link') || '';
+    if (await trySignedLink(lastSearch, false)) return;
+  } catch (e) {}
+
+  // 4. Запасной tgAuth только если ссылки и сессии нет
+  if (tg && tg.initData) {
+    try {
+      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
+      if (res && res.ok && res.user) {
+        saveAuth(res.user, res.sessionToken);
+        setMsg('');
+        return;
+      }
+      setMsg(res && res.error ? res.error : 'Автологин Telegram недоступен');
     } catch (e) {
-      setMsg('signedAuth сеть: ' + e.message);
+      setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e)));
     }
   }
+}
+
 
   // 2. Автологин в Telegram Mini App через initData
 let tgErr = '';
