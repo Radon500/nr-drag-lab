@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>NR Service • Drag Lab</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg:#090a0d; --panel:#14171f; --panel-top:#1c202b; --red:#e11d2e; --red-dark:#8f0f1b;
+      --ok:#22c55e; --ok-dark:#146c36; --warn:#facc15; --text:#f5f7fa; --muted:#8d95a5;
+      --border:#2a2f3c; --metal-hi:rgba(255,255,255,0.09);
+    }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body {
+      margin:0; color:var(--text); padding:12px; padding-bottom:48px; min-height:100vh;
+      background-color:#08090c;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(225,29,46,0.14), transparent 55%),
+        linear-gradient(27deg, #101218 5px, transparent 5px),
+        linear-gradient(207deg, #101218 5px, transparent 5px),
+        linear-gradient(90deg, #0c0e13 10px, transparent 10px);
+      background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px;
+    }
+    .app-shell { max-width:540px; margin:0 auto; }
+    .header {
+      display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;
+      padding:10px 12px; background:linear-gradient(180deg, #1b1f29 0%, #11141b 100%);
+      border:1px solid var(--border); border-radius:14px;
+    }
+    .logo { font-weight:900; letter-spacing:.8px; font-size:16px; display:flex; align-items:center; gap:7px; }
+    .logo-led { width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); }
+    .logo span { color:var(--red); }
+    .header-right { display:flex; align-items:center; gap:6px; }
+    .icon-btn {
+      background:linear-gradient(180deg, #272c38, #191d26); border:1px solid #353b4a;
+      color:#fff; border-radius:9px; width:32px; height:30px; cursor:pointer; font-size:14px;
+    }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-bottom:12px; }
+    .tab {
+      background:linear-gradient(180deg, #1e222d 0%, #13161e 100%); border:1px solid var(--border);
+      color:var(--muted); padding:10px 4px; border-radius:11px; text-align:center;
+      font-size:12px; font-weight:800; cursor:pointer; user-select:none;
+    }
+    .tab.active { background:linear-gradient(180deg, #f2283a 0%, #c81424 100%); color:#fff; border-color:#ff4d5d; }
+    .card {
+      background:linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 32%, #11141c 100%);
+      border:1px solid var(--border); border-radius:16px; padding:13px; margin-bottom:12px;
+    }
+    .stage {
+      background:radial-gradient(ellipse 68% 55% at 50% 0%, rgba(255,255,255,0.16), transparent 72%), #090b10;
+      border-radius:13px; border:1px solid #2b303d; min-height:206px;
+      display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; margin-bottom:10px;
+    }
+    .stage.mini { min-height:146px; }
+    .stage canvas { display:block; width:100%; height:206px; }
+    .stage.mini canvas { height:146px; }
+    .no-sprite { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
+    .palette-bar { display:flex; align-items:center; gap:7px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; }
+    .palette-bar::-webkit-scrollbar { display:none; }
+    .swatch {
+      flex:0 0 auto; width:28px; height:28px; border-radius:50%; border:2px solid rgba(255,255,255,0.22); cursor:pointer;
+    }
+    .swatch.active { border-color:#fff; box-shadow:0 0 0 2px var(--red); transform:scale(1.08); }
+    .swatch.stock-swatch { background:conic-gradient(#475569 0 90deg, #cbd5e1 90deg 180deg, #475569 180deg 270deg, #cbd5e1 270deg); }
+    .paint-box { background:#0d1017; border:1px solid #262b38; border-radius:12px; padding:11px; margin-bottom:10px; }
+    .paint-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .paint-title { font-weight:800; font-size:13px; }
+    .slider-row { margin-top:8px; }
+    .slider-lbl { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:700; margin-bottom:4px; }
+    input[type="range"] { width:100%; accent-color:var(--red); }
+    label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:8px 0 4px; }
+    select, input:not([type="range"]) {
+      width:100%; background:#0b0e14; border:1px solid #282d3a; color:var(--text);
+      padding:10px 11px; border-radius:10px; font-size:13px; font-weight:600;
+    }
+    .btn {
+      width:100%; padding:13px 12px; border:1px solid #ff4a5a; border-radius:12px;
+      background:linear-gradient(180deg, #f3293b 0%, #c61323 100%); color:#fff; font-weight:800;
+      font-size:14px; cursor:pointer; margin-top:8px; touch-action:manipulation;
+    }
+    .btn.secondary { background:linear-gradient(180deg, #2d3240 0%, #1c202a 100%); border-color:#3d4456; }
+    .btn.ok { background:linear-gradient(180deg, #29d668 0%, #169c46 100%); border-color:#4ef088; }
+    .btn.shift-hot { background:linear-gradient(180deg, #facc15 0%, #ca8a04 100%); color:#090a0d; }
+    .btn.small { padding:7px 11px; font-size:11px; width:auto; margin-top:0; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .badge { display:inline-flex; align-items:center; padding:5px 9px; border-radius:9px; font-size:11px; font-weight:800; background:#1c202b; border:1px solid #353b4b; }
+    .badge.ok { background:rgba(34,197,94,0.22); color:#6ee7b7; border-color:rgba(34,197,94,0.45); }
+    .build-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:10px; }
+    .stat-box { background:#0c0f15; border:1px solid #262c3a; border-radius:11px; padding:9px 6px; text-align:center; }
+    .stat-lbl { font-size:10px; color:var(--muted); text-transform:uppercase; }
+    .stat-val { font-size:15px; font-weight:900; margin-top:3px; }
+    .cat-bar { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; scrollbar-width:none; }
+    .cat-bar::-webkit-scrollbar { display:none; }
+    .cat-pill { background:#151822; border:1px solid var(--border); color:var(--muted); padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .cat-pill.active { background:#e11d2e; color:#fff; border-color:#ff5463; }
+    .shop-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px; background:#0e1118; border:1px solid #262b38; border-radius:12px; margin-bottom:8px; }
+    .shop-title { font-weight:800; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .shop-desc, .shop-meta { font-size:12px; color:var(--muted); margin-top:3px; }
+    .shop-price { font-size:11px; color:var(--warn); margin-top:4px; font-weight:800; }
+    .strip-wrap { background:#050608; border:2px solid #2a303e; border-radius:13px; overflow:hidden; margin-bottom:10px; }
+    #raceCanvas { display:block; width:100%; height:176px; }
+    .cluster { background:#0b0e14; border:1px solid #2c3342; border-radius:13px; padding:9px; margin-bottom:10px; }
+    .hud { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
+    .hud-box { background:#07090d; border:1px solid #222733; border-radius:9px; padding:7px 4px; text-align:center; }
+    .hud-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; }
+    .hud-val { font-size:15px; font-weight:900; margin-top:2px; font-variant-numeric:tabular-nums; }
+    .hud-val.accent { color:#ff4d5d; }
+    .rpm-head { display:flex; justify-content:space-between; font-size:10px; font-weight:800; color:var(--muted); margin-bottom:4px; }
+    .shift-led { padding:2px 7px; border-radius:6px; background:#1a1e28; color:#4b5563; }
+    .shift-led.active { background:var(--ok); color:#052e16; }
+    .shift-led.over { background:var(--red); color:#fff; }
+    .rpm-wrap { background:#06080b; border:1px solid #262c3a; border-radius:8px; height:12px; overflow:hidden; position:relative; }
+    .rpm-zone { position:absolute; top:0; bottom:0; left:76%; width:18%; background:rgba(34,197,94,0.22); }
+    .rpm-bar { height:100%; width:12%; background:linear-gradient(90deg, #22c55e, #facc15 70%, #ef4444); }
+    .meter-wrap { background:#06080b; border:1px solid #262c3a; border-radius:10px; height:15px; overflow:hidden; margin:6px 0 8px; position:relative; }
+    .meter-bar { height:100%; width:0%; background:var(--warn); }
+    .meter-zone { position:absolute; top:0; bottom:0; left:59.1%; width:18.2%; background:rgba(34,197,94,0.18); }
+    .race-panel { display:grid; grid-template-columns:72px 1fr; gap:10px; align-items:center; background:#0b0e14; border:1px solid #292f3d; border-radius:13px; padding:10px; margin-top:10px; }
+    .tree-box { background:#08090d; border:1px solid #303747; border-radius:11px; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:7px; }
+    .bulb { width:22px; height:22px; border-radius:50%; background:#181c26; border:2px solid #2c3140; }
+    .bulb.yellow { background:#facc15; box-shadow:0 0 12px #facc15; }
+    .bulb.green { background:#22c55e; box-shadow:0 0 14px #22c55e; }
+    .bulb.red { background:#ef4444; box-shadow:0 0 14px #ef4444; }
+    .status-text { font-weight:800; font-size:13px; margin-bottom:4px; }
+    .reasons { font-size:12px; color:var(--ok); min-height:16px; font-weight:600; }
+    .controls-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    .chl { padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+    .chl-rew { color:var(--ok); font-weight:800; font-size:12px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { padding:8px 5px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); text-transform:uppercase; font-size:10px; }
+    .lb-head-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .lb-sort { width:auto; padding:6px 9px; font-size:11px; border-radius:9px; }
+    .lb-rank { width:26px; font-weight:900; color:var(--muted); text-align:center; }
+    .lb-rank.top1 { color:#facc15; }
+    .lb-rank.top2 { color:#e2e8f0; }
+    .lb-rank.top3 { color:#f97316; }
+    .lb-me { background:rgba(225,29,46,0.14); }
+    .lb-nick { font-weight:800; color:#fff; }
+    .lb-car { font-size:11px; color:var(--muted); margin-top:2px; }
+    .lb-cls { display:inline-block; margin-left:5px; padding:1px 5px; border-radius:5px; font-size:9px; background:#1f2430; color:#cbd5e1; }
+    .lb-num { font-variant-numeric:tabular-nums; font-weight:800; white-space:nowrap; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="header">
+    <div class="logo"><span class="logo-led"></span>NR SERVICE <span>DRAG LAB</span></div>
+    <div class="header-right">
+      <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()">🔊</button>
+      <span class="badge" id="userBadge">Гость • 0 NR</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('garage')">Гараж</div>
+    <div class="tab" onclick="showTab('tuning')">Тюнинг</div>
+    <div class="tab" onclick="showTab('race')">Заезд</div>
+    <div class="tab" onclick="showTab('top')">Топ / Задачи</div>
+  </div>
+
+  <div id="tab-garage">
+    <div class="card">
+      <div class="stage" id="carStage"><div class="no-sprite">Загрузка каталога...</div></div>
+      <label>Цвет кузова</label>
+      <div class="palette-bar" id="garagePalette"></div>
+      <div class="row">
+        <div><label>Марка</label><select id="carBrandSelect" onchange="onBrandChange()"></select></div>
+        <div><label>Модель</label><select id="carFamilySelect" onchange="onFamilyChange()"></select></div>
+      </div>
+      <div class="row">
+        <div><label>Поколение</label><select id="carGenSelect" onchange="onGenChange()"></select></div>
+        <div><label>Мотор</label><select id="carEngineSelect" onchange="onEngineChange()"></select></div>
+      </div>
+      <div class="row">
+        <div><label>КПП</label><select id="carTransSelect" onchange="onTransChange()"></select></div>
+        <div><label>Привод</label><select id="carDriveSelect" onchange="onDriveChange()"></select></div>
+      </div>
+      <div class="row">
+        <div><label>Класс</label><input id="carClass" readonly /></div>
+        <div><label>Сток мощность / вес</label><input id="carMeta" readonly /></div>
+      </div>
+    </div>
+
+    <div class="card" id="authCard">
+      <div class="row">
+        <div><label>Никнейм</label><input id="nickInput" placeholder="Никнейм" /></div>
+        <div><label>Пароль (от 6 символов)</label><input id="pinInput" type="password" placeholder="Пароль" /></div>
+      </div>
+      <button class="btn secondary" onclick="doLogin()">Войти / Зарегистрироваться</button>
+      <div id="authMsg" class="shop-meta"></div>
+    </div>
+
+    <div class="card hidden" id="profileCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:800;font-size:14px;" id="profileName">Профиль</div>
+          <div style="font-size:12px;color:var(--ok);">● Авторизован в NR Drag Lab</div>
+        </div>
+        <button class="btn small secondary" onclick="doLogout()">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-tuning" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+        <div style="font-weight:800;font-size:14px;">Магазин тюнинга NR Service</div>
+        <span class="badge" id="shopCarBadge">—</span>
+      </div>
+      <div class="build-stats">
+        <div class="stat-box"><div class="stat-lbl">Мощность</div><div class="stat-val" id="statHp">—</div></div>
+        <div class="stat-box"><div class="stat-lbl">Вес</div><div class="stat-val" id="statWeight">—</div></div>
+        <div class="stat-box"><div class="stat-lbl">Бонус ET</div><div class="stat-val" id="statBonus">—</div></div>
+      </div>
+      <div class="cat-bar" id="catBar">
+        <div class="cat-pill active" onclick="setShopCat('engine')">Мотор</div>
+        <div class="cat-pill" onclick="setShopCat('trans')">КПП</div>
+        <div class="cat-pill" onclick="setShopCat('tires')">Шины</div>
+        <div class="cat-pill" onclick="setShopCat('wheels')">Диски</div>
+        <div class="cat-pill" onclick="setShopCat('drop')">Подвеска</div>
+        <div class="cat-pill" onclick="setShopCat('paint')">Покраска</div>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+
+  <div id="tab-race" class="hidden">
+    <div class="card">
+      <div class="strip-wrap" id="stripWrap"><canvas id="raceCanvas" width="520" height="176"></canvas></div>
+      <div class="cluster">
+        <div class="hud">
+          <div class="hud-box"><div class="hud-lbl">Скорость</div><div class="hud-val" id="hudSpeed">0 км/ч</div></div>
+          <div class="hud-box"><div class="hud-lbl">Дистанция</div><div class="hud-val" id="hudDist">0 м</div></div>
+          <div class="hud-box"><div class="hud-lbl">Передача</div><div class="hud-val accent" id="hudGear">N</div></div>
+          <div class="hud-box"><div class="hud-lbl">Время ET</div><div class="hud-val" id="hudTime">0.000</div></div>
+        </div>
+        <div class="rpm-head"><span>RPM</span><span class="shift-led" id="shiftLed">SHIFT</span></div>
+        <div class="rpm-wrap"><div class="rpm-zone"></div><div class="rpm-bar" id="rpmBar"></div></div>
+      </div>
+      <div class="row">
+        <div><label>Светофор</label><select id="treeMode"><option value="sportsman">Sportsman Tree</option><option value="pro">Pro Tree</option></select></div>
+        <div><label>КПП</label><select id="driveMode"><option value="AT">Автомат (AT)</option><option value="MT">Механика (MT)</option></select></div>
+      </div>
+      <label>Прогрев резины: <strong id="tempLabel">25 °C</strong></label>
+      <div class="meter-wrap"><div class="meter-zone"></div><div class="meter-bar" id="tempBar"></div></div>
+      <button class="btn secondary" id="burnBtn" onpointerdown="startBurn(event)" onpointerup="stopBurn()" onpointercancel="stopBurn()">🔥 БЕРНАУТ</button>
+      <div class="race-panel">
+        <div class="tree-box">
+          <div class="bulb" id="b1"></div><div class="bulb" id="b2"></div><div class="bulb" id="b3"></div>
+          <div class="bulb" id="bg"></div><div class="bulb" id="br"></div>
+        </div>
+        <div>
+          <div class="status-text" id="raceStatus">Прогрейте шины и нажмите «СТАРТ ЁЛКИ»</div>
+          <div class="reasons" id="rewardReasons"></div>
+          <div class="controls-row">
+            <button class="btn" id="startTreeBtn" onclick="startTree()">СТАРТ ЁЛКИ</button>
+            <button class="btn ok" id="gasBtn" onclick="pressGas()">ГАЗ!</button>
+          </div>
+          <button class="btn secondary hidden" id="shiftBtn" onclick="pressShift()">SHIFT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-top" class="hidden">
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">Активные челленджи</div>
+      <div id="challengesList">Загрузка...</div>
+    </div>
+    <div class="card">
+      <div class="lb-head-row">
+        <div style="font-weight:800;">Топ-32 лучших заездов (402 м)</div>
+        <select id="lbSort" class="lb-sort" onchange="renderLb()">
+          <option value="et">ET (402 м)</option>
+          <option value="total">Total (ET+RT)</option>
+          <option value="rt">RT</option>
+          <option value="speed">Скорость</option>
+          <option value="date">Свежие</option>
+        </select>
+      </div>
+      <div class="cat-bar" id="lbClassBar">
+        <div class="cat-pill active" onclick="setLbClass('ALL')">Все</div>
+        <div class="cat-pill" onclick="setLbClass('Stock')">Stock</div>
+        <div class="cat-pill" onclick="setLbClass('Street')">Street</div>
+        <div class="cat-pill" onclick="setLbClass('Pro')">Pro</div>
+        <div class="cat-pill" onclick="setLbClass('Unlim')">Unlim</div>
+      </div>
+      <table>
+        <thead><tr><th style="text-align:center;">#</th><th>Пилот / Авто</th><th>ET</th><th id="lbDynHeader">RT</th></tr></thead>
+        <tbody id="lbBody"><tr><td colspan="4">Нет записей</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbx85RpH_faAPWwV7YPpb4XfEHsPn0A20g8tDfaIMLTFWKXyvgw_yiY9D52aigHu151d/exec';
+  const AUTH_KEY = 'nr_drag_gh_auth_v1';
+  const PAINT_KEY = 'nr_drag_gh_paint_v1';
+
+  const BODY_PRESETS = [
+    { id:'stock', name:'Сток', hex:'stock', mode:'stock', hue:0, sat:82, bright:100 },
+    { id:'black', name:'Чёрный', hex:'#111318', mode:'neutral', hue:0, sat:0, bright:14 },
+    { id:'white', name:'Белый', hex:'#e5e7eb', mode:'neutral', hue:0, sat:0, bright:124 },
+    { id:'red', name:'Красный', hex:'#dc2626', mode:'tint', hue:358, sat:82, bright:88 },
+    { id:'blue', name:'Синий', hex:'#2563eb', mode:'tint', hue:218, sat:84, bright:90 },
+    { id:'green', name:'Зелёный', hex:'#16a34a', mode:'tint', hue:142, sat:72, bright:86 },
+    { id:'yellow', name:'Жёлтый', hex:'#eab308', mode:'tint', hue:46, sat:90, bright:104 }
+  ];
+
+  const state = {
+    cars:[], carTree:{}, leaderboard:[], challenges:[], upgrades:[],
+    shopCat:'engine', lbClass:'ALL', user:null, sessionToken:'', currentCar:null,
+    selectedDrive:'RWD', carImg:null, imgCache:{}, paintMap:{},
+    temp:25, isBurning:false, burnTimer:null, timers:[], greenAt:0, phase:'idle',
+    raceRaf:null, dist:0, speedKmh:0, gear:1, maxGears:5, rpm:0.15,
+    etStart:0, rtMs:0, targetEt:12, targetTrap:190, shiftsTotal:4, shiftsDone:0, shiftsPerfect:0,
+    exhaustFlash:0, smoke:[]
+  };
+
+  async function apiPost(payload) {
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return resp.json();
+  }
+
+  function saveAuth(user, token) {
+    state.user = user;
+    if (token) state.sessionToken = token;
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify({ user, token: state.sessionToken })); } catch (e) {}
+    updateUserBadge();
+    renderAuthCard();
+    renderShop();
+    renderLb();
+  }
+
+  function renderAuthCard() {
+    const logged = Boolean(state.user && state.user.UserID);
+    document.getElementById('authCard').classList.toggle('hidden', logged);
+    document.getElementById('profileCard').classList.toggle('hidden', !logged);
+    if (logged) document.getElementById('profileName').textContent = state.user.Nickname;
+  }
+
+  function doLogout() {
+    state.user = null; state.sessionToken = '';
+    try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+    updateUserBadge(); renderAuthCard(); renderShop(); renderLb();
+  }
+
+  function updateUserBadge() {
+    const el = document.getElementById('userBadge');
+    if (!state.user) { el.textContent = 'Гость • 0 NR'; return; }
+    const bal = state.user.Role === 'admin' ? 'ADMIN ∞' : `${Number(state.user.Credits) || 0} NR`;
+    el.textContent = `${state.user.Nickname} • ${bal}`;
+  }
+
+  async function authenticateOnStart() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    // 1. Автологин в Telegram Mini App через initData
+    if (tg && tg.initData) {
+      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
+      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); return; }
+    }
+
+    // 2. Автологин по подписанной ссылке из Safari (?u=...&s=...)
+    const q = new URLSearchParams(location.search);
+    if (q.get('u') && q.get('s')) {
+      const res = await apiPost({ action: 'signedAuth', userId: q.get('u'), sig: q.get('s') });
+      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); return; }
+    }
+
+    // 3. Восстановление сохранённой сессии из localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (saved && saved.user && saved.token) {
+        saveAuth(saved.user, saved.token);
+        const fresh = await apiPost({ action: 'getUser', userId: saved.user.UserID, sessionToken: saved.token });
+        if (fresh && fresh.ok && fresh.user) saveAuth(fresh.user, saved.token);
+      }
+    } catch (e) {}
+  }
+
+  async function doLogin() {
+    const nick = document.getElementById('nickInput').value.trim();
+    const pin = document.getElementById('pinInput').value.trim();
+    const res = await apiPost({ action: 'login', nickname: nick, pin });
+    if (!res || !res.ok) { document.getElementById('authMsg').textContent = res.error || 'Ошибка входа'; return; }
+    saveAuth(res.user, res.sessionToken);
+  }
+
+  function showTab(name) {
+    ['garage','tuning','race','top'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+    document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', ['garage','tuning','race','top'][i] === name));
+    if (name === 'race') drawStrip();
+    if (name === 'top') { renderChallenges(); renderLb(); }
+  }
+
+  function getCarPaint(carId) {
+    return state.paintMap[String(carId || '')] || { body: BODY_PRESETS[0] };
+  }
+
+  function renderGaragePalette() {
+    const cur = state.currentCar ? getCarPaint(state.currentCar.ID).body.id : 'stock';
+    document.getElementById('garagePalette').innerHTML = BODY_PRESETS.map(p =>
+      `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${cur === p.id ? 'active' : ''}"
+        style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" onclick="pickBody('${p.id}')"></button>`
+    ).join('');
+  }
+
+  function pickBody(id) {
+    if (!state.currentCar) return;
+    const p = BODY_PRESETS.find(x => x.id === id) || BODY_PRESETS[0];
+    state.paintMap[String(state.currentCar.ID)] = { body: p };
+    try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
+    renderGaragePalette(); renderStage(); drawStrip();
+    if (state.user && state.sessionToken) {
+      apiPost({ action: 'saveCarPaint', userId: state.user.UserID, sessionToken: state.sessionToken, carId: state.currentCar.ID, paintJson: JSON.stringify({ body: p }) });
+    }
+  }
+
+  function getCarFamily(car) {
+    const m = String(car.Model || '').trim();
+    if (/^Escalade/i.test(m)) return 'Escalade';
+    if (/^CTS/i.test(m)) return 'CTS / CTS-V';
+    if (/^ATS/i.test(m)) return 'ATS / ATS-V';
+    if (/^Camaro/i.test(m)) return 'Camaro';
+    if (/^Corvette/i.test(m)) return 'Corvette';
+    return m;
+  }
+
+  function buildCarTree(cars) {
+    const tree = {};
+    cars.forEach(c => {
+      const b = String(c.Brand || 'Other').trim(), f = getCarFamily(c);
+      const g = String(c.Generation || 'Base').trim(), e = `${c.BaseEngine || 'Stock'} (${c.BaseHP || '—'} л.с.)`;
+      (((tree[b] = tree[b] || {})[f] = tree[b][f] || {})[g] = tree[b][f][g] || {})[e] = (tree[b][f][g][e] || []).concat(c);
+    });
+    return tree;
+  }
+
+  function setSelect(el, opts, pref) {
+    el.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+    const vals = opts.map(o => String(o.value));
+    el.value = vals.includes(String(pref)) ? String(pref) : (vals[0] || '');
+  }
+
+  function populateSelectors(prefId) {
+    state.carTree = buildCarTree(state.cars);
+    const car = state.cars.find(c => String(c.ID) === String(prefId)) || state.cars[0];
+    if (!car) return;
+    const brands = Object.keys(state.carTree).sort();
+    setSelect(document.getElementById('carBrandSelect'), brands.map(x => ({ value:x, label:x })), car.Brand);
+    onBrandChange(car);
+  }
+
+  function onBrandChange(prefCar) {
+    const b = document.getElementById('carBrandSelect').value;
+    const fams = Object.keys(state.carTree[b] || {}).sort();
+    setSelect(document.getElementById('carFamilySelect'), fams.map(x => ({ value:x, label:x })), prefCar && getCarFamily(prefCar));
+    onFamilyChange(prefCar);
+  }
+
+  function onFamilyChange(prefCar) {
+    const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value;
+    const gens = Object.keys((state.carTree[b] && state.carTree[b][f]) || {});
+    setSelect(document.getElementById('carGenSelect'), gens.map(x => ({ value:x, label:x })), prefCar && prefCar.Generation);
+    onGenChange(prefCar);
+  }
+
+  function onGenChange(prefCar) {
+    const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value, g = document.getElementById('carGenSelect').value;
+    const engs = Object.keys(((state.carTree[b] || {})[f] || {})[g] || {});
+    setSelect(document.getElementById('carEngineSelect'), engs.map(x => ({ value:x, label:x })), prefCar && `${prefCar.BaseEngine} (${prefCar.BaseHP} л.с.)`);
+    onEngineChange(prefCar);
+  }
+
+  function onEngineChange(prefCar) {
+    const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value, g = document.getElementById('carGenSelect').value, e = document.getElementById('carEngineSelect').value;
+    const list = (((state.carTree[b] || {})[f] || {})[g] || {})[e] || [];
+    setSelect(document.getElementById('carTransSelect'), list.map(c => ({ value:c.ID, label:`${c.BaseTrans} (${c.Years || ''})` })), prefCar && prefCar.ID);
+    onTransChange();
+  }
+
+  function onTransChange() {
+    const car = state.cars.find(c => String(c.ID) === String(document.getElementById('carTransSelect').value));
+    if (!car) return;
+    state.currentCar = car;
+    const drives = String(car.Drivetrain || 'RWD').split('/').map(s => s.trim()).filter(Boolean);
+    setSelect(document.getElementById('carDriveSelect'), drives.map(d => ({ value:d, label:d })), drives[0]);
+    state.selectedDrive = drives[0] || 'RWD';
+    document.getElementById('carClass').value = car.Class || 'Stock';
+    document.getElementById('carMeta').value = `${car.BaseHP || '—'} л.с. • ${car.BaseWeightKg || '—'} кг`;
+    renderGaragePalette(); loadSprite(car); renderShop(); drawStrip();
+  }
+
+  function onDriveChange() { state.selectedDrive = document.getElementById('carDriveSelect').value; renderShop(); }
+
+  async function loadSprite(car) {
+    state.carImg = null;
+    const stage = document.getElementById('carStage');
+    if (!car.PhotoURL) { stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>'; return; }
+    let src = state.imgCache[car.PhotoURL];
+    if (!src) {
+      const res = await apiPost({ action: 'getCarImage', photoUrl: car.PhotoURL });
+      if (!res || !res.ok || !res.dataUrl) { stage.innerHTML = '<div class="no-sprite">Спрайт недоступен</div>'; return; }
+      src = res.dataUrl; state.imgCache[car.PhotoURL] = src;
+    }
+    stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
+    const img = new Image();
+    img.onload = () => { state.carImg = img; renderStage(); drawStrip(); };
+    img.src = src;
+  }
+
+  function renderStage() {
+    const c = document.getElementById('stageCanvas');
+    if (!c || !state.carImg) return;
+    const ctx = c.getContext('2d');
+    c.width = c.clientWidth || 480; c.height = 206;
+    const s = Math.min((c.width * 0.9) / state.carImg.naturalWidth, 160 / state.carImg.naturalHeight);
+    const dw = state.carImg.naturalWidth * s, dh = state.carImg.naturalHeight * s;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(state.carImg, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+  }
+
+  function setShopCat(cat) {
+    state.shopCat = cat;
+    const cats = ['engine','trans','tires','wheels','drop','paint'];
+    document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => el.classList.toggle('active', cats[i] === cat));
+    renderShop();
+  }
+
+  function getBuildStats() {
+    const car = state.currentCar || { BaseHP:300, BaseWeightKg:1800, Layout:'longitudinal' };
+    const u = state.user || {};
+    const find = id => state.upgrades.find(x => x.id === String(id));
+    const eng = find(u.EngSwap), trn = find(u.TransID), tir = find(u.TireProfile), whl = find(u.Wheels), drp = find(u.Drop);
+    return {
+      hp: (Number(car.BaseHP) || 300) + (eng ? eng.hpBonus : 0),
+      weight: Math.max(1050, (Number(car.BaseWeightKg) || 1800) + (eng?eng.weightKg:0) + (whl?whl.weightKg:0) + (tir?tir.weightKg:0) + (drp?drp.weightKg:0)),
+      bonusEt: (trn?trn.shiftBonus:0) + (tir?tir.gripBonus:0) + (whl?whl.gripBonus:0) + (drp?drp.gripBonus:0)
+    };
+  }
+
+  function renderShop() {
+    const el = document.getElementById('shopList');
+    const car = state.currentCar, u = state.user || {}, isAdmin = u.Role === 'admin';
+    document.getElementById('shopCarBadge').textContent = car ? `${car.Brand} ${car.Model}` : '—';
+    const st = getBuildStats();
+    document.getElementById('statHp').textContent = `${st.hp} л.с.`;
+    document.getElementById('statWeight').textContent = `${st.weight} кг`;
+    document.getElementById('statBonus').textContent = `-${st.bonusEt.toFixed(2)} с`;
+    if (state.shopCat === 'paint') { el.innerHTML = '<div class="shop-meta">Быстрый выбор цвета доступен в Гараже.</div>'; return; }
+    const layout = (car && car.Layout) || 'longitudinal';
+    const items = state.upgrades.filter(i => i.cat === state.shopCat && (i.layout === 'all' || i.layout === layout));
+    el.innerHTML = items.map(item => {
+      const eq = String(u[item.type] || '') === item.id;
+      return `<div class="shop-item"><div><div class="shop-title">${item.name} ${eq ? '<span class="badge ok">УСТАНОВЛЕНО</span>' : ''}</div>
+        <div class="shop-desc">${item.desc}</div><div class="shop-price">${isAdmin && item.price ? 'FREE (ADMIN)' : item.price + ' NR'}</div></div>
+        <button class="btn small ${eq ? 'secondary' : ''}" ${eq ? 'disabled' : ''} onclick="buyUpgrade('${item.id}')">${eq ? 'Активно' : 'Купить'}</button></div>`;
+    }).join('');
+  }
+
+  async function buyUpgrade(itemId) {
+    if (!state.user || !state.sessionToken) { alert('Войдите в профиль'); return; }
+    const res = await apiPost({ action:'buyUpgrade', userId:state.user.UserID, sessionToken:state.sessionToken, itemId });
+    if (!res || !res.ok) { alert(res.error || 'Ошибка'); return; }
+    state.user.Credits = res.credits; state.user[res.field] = res.value;
+    saveAuth(state.user, state.sessionToken);
+  }
+
+  function startBurn(e) {
+    if (e) e.preventDefault();
+    if (state.phase === 'racing' || state.burnTimer) return;
+    state.isBurning = true;
+    state.burnTimer = setInterval(() => { state.temp = Math.min(110, state.temp + 2); document.getElementById('tempBar').style.width = (state.temp/110*100)+'%'; document.getElementById('tempLabel').textContent = `${Math.round(state.temp)} °C`; drawStrip(); }, 75);
+  }
+  function stopBurn() { state.isBurning = false; clearInterval(state.burnTimer); state.burnTimer = null; }
+
+  function startTree() {
+    if (!state.currentCar) return;
+    stopBurn(); state.timers.forEach(clearTimeout); state.timers = [];
+    ['b1','b2','b3','bg','br'].forEach(id => document.getElementById(id).className = 'bulb');
+    state.phase = 'staging'; state.greenAt = 0; state.dist = 0; state.gear = 1; state.rpm = 0.25;
+    const delay = 700 + Math.floor(Math.random() * 2300);
+    const mode = document.getElementById('treeMode').value;
+    const step = mode === 'pro' ? 400 : 500;
+    if (mode === 'pro') {
+      state.timers.push(setTimeout(() => ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow')), delay));
+    } else {
+      ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => document.getElementById(id).classList.add('yellow'), delay + i * step)));
+    }
+    state.timers.push(setTimeout(() => { document.getElementById('bg').classList.add('green'); state.greenAt = performance.now(); document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!'; }, delay + (mode === 'pro' ? 400 : 1500)));
+  }
+
+  function pressGas() {
+    if (state.phase !== 'staging') return;
+    if (!state.greenAt) { document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!'; state.phase = 'idle'; return; }
+    state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
+    state.phase = 'racing'; state.etStart = performance.now();
+    const st = getBuildStats(), pw = st.hp / st.weight;
+    const tempHit = state.temp >= 65 && state.temp <= 85;
+    state.targetEt = Math.max(5.65, (15.8 - pw * 17.5 - st.bonusEt) + (tempHit ? 0 : 0.35) + Math.random() * 0.16);
+    state.targetTrap = Math.round(145 + pw * 230 + st.bonusEt * 18);
+    const isMT = document.getElementById('driveMode').value === 'MT';
+    document.getElementById('shiftBtn').classList.toggle('hidden', !isMT);
+    const dur = Math.min(4500, Math.max(2600, state.targetEt * 300));
+    const loop = ts => {
+      const p = Math.min(1, (ts - state.etStart) / dur);
+      state.dist = 402 * Math.pow(p, 1.35); state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
+      state.rpm = isMT ? Math.min(0.99, state.rpm + 0.015) : (0.42 + ((1 + p * 4.9) % 1) * 0.54);
+      document.getElementById('hudSpeed').textContent = `${Math.round(state.speedKmh)} км/ч`;
+      document.getElementById('hudDist').textContent = `${Math.round(state.dist)} м`;
+      document.getElementById('hudGear').textContent = `${state.gear}`;
+      document.getElementById('hudTime').textContent = (state.targetEt * p).toFixed(3);
+      document.getElementById('rpmBar').style.width = `${Math.round(state.rpm * 100)}%`;
+      drawStrip();
+      if (p < 1) state.raceRaf = requestAnimationFrame(loop); else finishRace(isMT, tempHit);
+    };
+    state.raceRaf = requestAnimationFrame(loop);
+  }
+
+  function pressShift() { if (state.phase === 'racing' && state.gear < state.maxGears) { state.gear++; state.rpm = 0.45; } }
+
+  async function finishRace(isMT, tempHit) {
+    state.phase = 'idle'; document.getElementById('shiftBtn').classList.add('hidden');
+    const et = Number(state.targetEt.toFixed(3));
+    document.getElementById('raceStatus').textContent = `Финиш! ET ${et.toFixed(3)} с • RT ${(state.rtMs/1000).toFixed(3)} с`;
+    if (state.user && state.sessionToken) {
+      const res = await apiPost({
+        action:'saveRun', userId:state.user.UserID, sessionToken:state.sessionToken, nickname:state.user.Nickname,
+        carId:state.currentCar.ID, drivetrain:state.selectedDrive, rt:state.rtMs, et, trapSpeed:state.targetTrap,
+        tempHit, driveMode:isMT?'MT':'AT', shiftsPerfect:0, shiftsPct:0
+      });
+      if (res && res.ok) {
+        state.user.Credits = res.credits; saveAuth(state.user, state.sessionToken);
+        document.getElementById('rewardReasons').textContent = res.reasons && res.reasons.length ? `+${res.earned} NR (${res.reasons.join(', ')})` : '0 NR';
+        loadBootstrap();
+      }
+    }
+  }
+
+  function drawStrip() {
+    const c = document.getElementById('raceCanvas'); if (!c) return;
+    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#0d1017'; ctx.fillRect(0, 0, c.width, 108);
+    ctx.fillStyle = '#181c24'; ctx.fillRect(0, 108, c.width, 68);
+    const x = 24 + Math.min(1, state.dist / 402) * 250;
+    if (state.carImg) ctx.drawImage(state.carImg, x, 62, 190, 88);
+    else { ctx.fillStyle = '#e11d2e'; ctx.fillRect(x + 20, 96, 150, 34); }
+  }
+
+  function parseLbNum(v, fb) { const n = Number(String(v == null ? '' : v).trim().replace(',', '.')); return isNaN(n) ? fb : n; }
+  function parseLbDateMs(v) {
+    const s = String(v || '').trim();
+    const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0)).getTime();
+    const t = Date.parse(s.replace(' ', 'T')); return isNaN(t) ? 0 : t;
+  }
+  function setLbClass(cls) {
+    state.lbClass = cls;
+    const list = ['ALL','Stock','Street','Pro','Unlim'];
+    document.querySelectorAll('#lbClassBar .cat-pill').forEach((el, i) => el.classList.toggle('active', list[i] === cls));
+    renderLb();
+  }
+  function renderLb() {
+    const tbody = document.getElementById('lbBody');
+    const sortBy = document.getElementById('lbSort').value;
+    const headMap = { et:'RT', total:'Total', rt:'RT', speed:'Км/ч', date:'Дата' };
+    document.getElementById('lbDynHeader').textContent = headMap[sortBy] || 'RT';
+    const rows = (state.leaderboard || []).filter(r => state.lbClass === 'ALL' || String(r.Class || '') === state.lbClass);
+    const bestByCar = new Map();
+    rows.forEach(r => {
+      const key = `${r.UserID || r.Nickname}|${r.Class || ''}|${r.CarName || ''}`;
+      const et = parseLbNum(r.ET_402, 999), rt = parseLbNum(r.RT_ms, 9999);
+      const tot = parseLbNum(r.TotalTime, et + rt / 1000), spd = parseLbNum(r.TrapSpeed, 0), dt = parseLbDateMs(r.Date);
+      const prev = bestByCar.get(key);
+      const better = !prev || (sortBy==='total'?tot<prev.tot : sortBy==='rt'?rt<prev.rt : sortBy==='speed'?spd>prev.spd : sortBy==='date'?dt>prev.dt : et<prev.et);
+      if (better) bestByCar.set(key, { r, et, rt, tot, spd, dt });
+    });
+    const sorted = Array.from(bestByCar.values()).sort((a, b) =>
+      sortBy==='total'?a.tot-b.tot : sortBy==='rt'?a.rt-b.rt : sortBy==='speed'?b.spd-a.spd : sortBy==='date'?b.dt-a.dt : a.et-b.et
+    ).slice(0, 32);
+    if (!sorted.length) { tbody.innerHTML = '<tr><td colspan="4">Нет записей</td></tr>'; return; }
+    const myId = state.user ? String(state.user.UserID) : '';
+    tbody.innerHTML = sorted.map((it, i) => {
+      const rank = i + 1, rc = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+      const dyn = sortBy==='total'?it.tot.toFixed(3) : sortBy==='speed'?`${Math.round(it.spd)} км/ч` : sortBy==='date'?new Date(it.dt||Date.now()).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}) : (it.rt/1000).toFixed(3);
+      return `<tr class="${myId && String(it.r.UserID)===myId ? 'lb-me' : ''}"><td class="lb-rank ${rc}">${rank}</td>
+        <td><div class="lb-nick">${it.r.Nickname||'—'}<span class="lb-cls">${it.r.Class||''}</span></div><div class="lb-car">${it.r.CarName||''}</div></td>
+        <td class="lb-num">${it.et.toFixed(3)}</td><td class="lb-num">${dyn}</td></tr>`;
+    }).join('');
+  }
+  function renderChallenges() {
+    const el = document.getElementById('challengesList');
+    el.innerHTML = (state.challenges || []).length ? state.challenges.map(c =>
+      `<div class="chl"><div style="display:flex;justify-content:space-between;"><strong>${c.Title}</strong><span class="chl-rew">+${c.Reward} NR</span></div><div class="shop-meta">${c.Metric} • ${c.TargetValue}</div></div>`
+    ).join('') : '<div class="shop-meta">Нет активных челленджей</div>';
+  }
+  function toggleSound() {}
+
+  async function loadBootstrap() {
+    const data = await apiPost({ action: 'bootstrap' });
+    if (!data || !data.ok) return;
+    state.cars = data.cars || []; state.leaderboard = data.leaderboard || [];
+    state.challenges = data.challenges || []; state.upgrades = data.upgrades || [];
+    populateSelectors(state.currentCar ? state.currentCar.ID : (state.user && state.user.CarID));
+    renderChallenges(); renderLb();
+  }
+
+  (async () => {
+    try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
+    await authenticateOnStart();
+    await loadBootstrap();
+  })();
+</script>
+</body>
+</html>
