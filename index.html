@@ -387,15 +387,21 @@ async function authenticateOnStart() {
   }
 
   // 2. Автологин в Telegram Mini App через initData
-  if (tg && tg.initData) {
-    try {
-      const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
-      if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); setMsg(''); return; }
-      setMsg('tgAuth: ' + (res && res.error ? res.error : 'нет user'));
-    } catch (e) {
-      setMsg('tgAuth сеть: ' + e.message);
+let tgErr = '';
+if (tg && tg.initData) {
+  try {
+    const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
+    if (res && res.ok && res.user) {
+      saveAuth(res.user, res.sessionToken);
+      setMsg('');
+      return;
     }
+    tgErr = 'tgAuth: ' + (res && res.error ? res.error : 'нет user');
+  } catch (e) {
+    tgErr = 'tgAuth сеть: ' + e.message;
   }
+}
+
 
   // 3. Восстановление из localStorage
   try {
@@ -418,7 +424,7 @@ async function authenticateOnStart() {
     }
   } catch (e) {}
 }
-
+if (!state.user && tgErr) setMsg(tgErr);.
 
   async function doLogin() {
     const nick = document.getElementById('nickInput').value.trim();
