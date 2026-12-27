@@ -29,7 +29,7 @@
 
     .header {
       position:relative; display:flex; justify-content:space-between; align-items:center;
-      gap:8px; margin-bottom:12px; padding:9px 10px; border-radius:15px; overflow:hidden;
+      gap:6px; margin-bottom:12px; padding:9px 10px; border-radius:15px; overflow:hidden;
       background:
         radial-gradient(120% 140% at 0% 0%, rgba(225,29,46,0.16), transparent 55%),
         linear-gradient(180deg, #1c202a 0%, #10131a 100%);
@@ -61,17 +61,20 @@
     }
     .logo-led { width:6px; height:6px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); flex:0 0 auto; }
 
-    .header-right { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
-    .icon-btn {
+    .header-right { display:flex; align-items:center; gap:5px; flex:0 0 auto; }
+    .icon-btn, .faq-btn {
       background:linear-gradient(180deg, #272c38, #171b24); border:1px solid #353b4a;
-      color:#fff; border-radius:10px; width:34px; height:36px; cursor:pointer; font-size:14px;
+      color:#fff; border-radius:10px; height:36px; cursor:pointer;
       display:flex; align-items:center; justify-content:center; flex:0 0 auto;
     }
+    .icon-btn { width:34px; font-size:14px; }
+    .faq-btn { padding:0 8px; font-size:11px; font-weight:900; letter-spacing:0.5px; color:#e2e8f0; }
+    .faq-btn:active, .icon-btn:active { transform:scale(0.96); border-color:#ff4d5d; }
     .profile-btn {
-      display:flex; align-items:center; gap:7px; padding:4px 8px 4px 5px; height:36px;
+      display:flex; align-items:center; gap:6px; padding:4px 7px 4px 5px; height:36px;
       background:linear-gradient(180deg, #222734 0%, #141821 100%);
       border:1px solid #384052; border-radius:10px; color:#fff; cursor:pointer;
-      text-align:left; max-width:176px; transition:border-color .15s, transform .1s;
+      text-align:left; max-width:154px; transition:border-color .15s, transform .1s;
     }
     .profile-btn:active { transform:scale(0.97); border-color:#ff4d5d; }
     .profile-ava {
@@ -81,9 +84,22 @@
       font-size:11px; font-weight:900; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.28);
     }
     .profile-meta { display:flex; flex-direction:column; min-width:0; line-height:1.15; }
-    .profile-nick { font-size:11px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:112px; }
+    .profile-nick { font-size:11px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:92px; }
     .profile-bal { font-size:10px; font-weight:800; color:var(--warn); white-space:nowrap; font-variant-numeric:tabular-nums; }
     .profile-chev { font-size:14px; color:#7e8799; font-weight:700; line-height:1; }
+
+    @media (max-width: 400px) {
+      .header { padding:8px 8px; }
+      .nr-emblem { padding:3px 6px 2px; }
+      .nr-emblem span { font-size:13px; letter-spacing:0.4px; }
+      .brand-sub { font-size:8px; letter-spacing:1.2px; }
+      .icon-btn { width:31px; height:34px; font-size:13px; }
+      .faq-btn { height:34px; padding:0 7px; font-size:10px; }
+      .profile-btn { height:34px; max-width:128px; padding:3px 6px 3px 4px; gap:5px; }
+      .profile-ava { width:22px; height:22px; font-size:10px; }
+      .profile-nick { max-width:74px; font-size:10.5px; }
+      .profile-bal { font-size:9.5px; }
+    }
 
     .modal-backdrop {
       position:fixed; inset:0; z-index:999; background:rgba(4,6,10,0.78); backdrop-filter:blur(4px);
@@ -128,6 +144,27 @@
     .ach-wrap { display:flex; flex-wrap:wrap; gap:6px; }
     .ach-chip { padding:4px 8px; border-radius:8px; font-size:11px; font-weight:700; background:rgba(34,197,94,0.14); color:#86efac; border:1px solid rgba(34,197,94,0.35); }
     .cab-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+
+    /* === FAQ АККОРДЕОН === */
+    .faq-item {
+      background:#0d1017; border:1px solid #252b38; border-radius:12px;
+      margin-bottom:8px; overflow:hidden;
+    }
+    .faq-item[open] { border-color:#3a4357; }
+    .faq-q {
+      list-style:none; cursor:pointer; padding:11px 12px; font-size:13px; font-weight:800; color:#fff;
+      display:flex; justify-content:space-between; align-items:center; gap:8px; user-select:none;
+    }
+    .faq-q::-webkit-details-marker { display:none; }
+    .faq-q::after { content:"＋"; color:#ff4d5d; font-size:14px; font-weight:900; flex:0 0 auto; }
+    .faq-item[open] .faq-q::after { content:"－"; color:#9ba3b4; }
+    .faq-a {
+      padding:0 12px 11px; font-size:12px; line-height:1.48; color:#cbd5e1;
+      border-top:1px solid rgba(255,255,255,0.05); padding-top:9px;
+    }
+    .faq-a strong { color:#fff; }
+    .faq-a ul { margin:6px 0 0; padding-left:16px; }
+    .faq-a li { margin-bottom:4px; }
 
     .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-bottom:12px; }
     .tab {
@@ -254,7 +291,8 @@
       <div class="brand-sub"><span class="logo-led"></span>DRAG LAB • GM</div>
     </div>
     <div class="header-right">
-      <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Звук">🔊</button>
+      <button type="button" class="faq-btn" id="faqBtn" onclick="openFaq()" title="Справка и правила игры">FAQ</button>
+      <button type="button" class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Звук">🔊</button>
       <button type="button" class="profile-btn" id="userBadge" onclick="openCabinet()" title="Открыть личный кабинет">
         <span class="profile-ava" id="userAvatar">Г</span>
         <span class="profile-meta">
@@ -410,8 +448,99 @@
   </div>
 </div>
 
+<!-- ЛИЧНЫЙ КАБИНЕТ -->
 <div class="modal-backdrop hidden" id="cabinetModal" onclick="if(event.target.id==='cabinetModal') closeCabinet()">
   <div class="modal-card" id="cabinetBody"></div>
+</div>
+
+<!-- ОКНО FAQ -->
+<div class="modal-backdrop hidden" id="faqModal" onclick="if(event.target.id==='faqModal') closeFaq()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-user">
+        <div class="modal-ava" style="font-size:15px;">FAQ</div>
+        <div>
+          <div class="modal-title">Как играть в NR Drag Lab</div>
+          <div class="modal-sub">Короткий гид по заездам, тюнингу и баллам</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close" onclick="closeFaq()">✕</button>
+    </div>
+
+    <details class="faq-item" open>
+      <summary class="faq-q">🏁 Как правильно проехать 402 метра?</summary>
+      <div class="faq-a">
+        <ul>
+          <li>Выберите американский автомобиль GM во вкладке <strong>Гараж</strong>.</li>
+          <li>Перейдите в <strong>Заезд</strong>, зажмите <strong>🔥 БЕРНАУТ</strong> и прогрейте шины в зелёную зону (<strong>65–85 °C</strong>) — без прогрева время ухудшится на +0.35 с.</li>
+          <li>Нажмите <strong>СТАРТ ЁЛКИ</strong> и ждите зелёный фонарь. Как только он загорится — мгновенно жмите <strong>ГАЗ!</strong> (нажатие раньше зелёного = фальстарт).</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">🚦 Sportsman Tree или Pro Tree — в чём разница?</summary>
+      <div class="faq-a">
+        <strong>Sportsman Tree</strong> — три жёлтых фонаря зажигаются по очереди с паузой 0.5 с, затем зелёный. Удобно ловить ритм.<br/>
+        <strong>Pro Tree</strong> — все три жёлтых загораются одновременно, а через 0.4 с сразу включается зелёный. Режим для максимальной реакции (RT).
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">⚙️ Автомат (AT) или Механика (MT)?</summary>
+      <div class="faq-a">
+        На <strong>AT</strong> передачи переключаются автоматически.<br/>
+        На <strong>MT</strong> появляется кнопка <strong>SHIFT</strong>: нажимайте её, когда полоса RPM входит в зелёную зону и загорается индикатор <strong>SHIFT</strong>. Промах добавляет штраф к времени, а ≥ 80% идеальных переключений приносят скилл-бонус и закрывают челлендж.
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">💰 За что начисляют NR-монеты?</summary>
+      <div class="faq-a">
+        Баллы выдаются за реальный прогресс и мастерство (не за пустой фарм):
+        <ul>
+          <li><strong>Рекорд класса (+150 NR)</strong> — обновление личного рекорда ET в классе минимум на 0.05 с (1 раз в день на класс).</li>
+          <li><strong>Скилл-заезд (+70 NR)</strong> — реакция RT ≤ 0.150 с или ≥ 80% чистых переключений на MT (до 3 раз в день).</li>
+          <li><strong>Прогрев шин (+40 NR)</strong> — старт в окне 65–85 °C (до 2 раз в день).</li>
+          <li><strong>Челленджи и ачивки (+200–400 NR)</strong> — разовые награды за задания во вкладке <strong>Топ / Задачи</strong> и первые заезды на FWD и AWD/4WD.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">🔧 Как работают Тюнинг и Покрасочная?</summary>
+      <div class="faq-a">
+        <ul>
+          <li><strong>Мотор</strong> увеличивает мощность (л.с.) и меняет звучание двигателя (компрессор, твин-турбо, злой распредвал).</li>
+          <li><strong>КПП, Шины, Диски и Подвеска</strong> снижают вес и напрямую уменьшают время ET на 402 м.</li>
+          <li><strong>Покраска</strong> — примерка любых цветов кузова и дисков бесплатна. NR-монеты списываются только при нажатии <strong>«Покрасить»</strong> (сброс в сток — 0 NR).</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">🏆 Как считается Топ-32 и что такое ET / RT / Total?</summary>
+      <div class="faq-a">
+        <ul>
+          <li><strong>ET (Elapsed Time)</strong> — чистое время прохождения 402 метров от старта до финиша.</li>
+          <li><strong>RT (Reaction Time)</strong> — ваша реакция от включения зелёного фонаря до нажатия «ГАЗ!».</li>
+          <li><strong>Total</strong> — сумма ET + RT. В таблице Топ-32 учитывается лучший результат пилота на каждом автомобиле в выбранном классе.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">🔊 Нет звука на iPhone или не сохраняется профиль?</summary>
+      <div class="faq-a">
+        <ul>
+          <li><strong>Звук:</strong> убедитесь, что в шапке включена иконка <strong>🔊</strong>, а на iPhone выключен боковой переключатель беззвучного режима (Silent Mode).</li>
+          <li><strong>Профиль:</strong> нажмите на своё имя в правом верхнем углу, чтобы открыть <strong>Личный кабинет</strong> со статистикой и ачивками. При запуске через кнопку Telegram-бота вход выполняется автоматически.</li>
+        </ul>
+      </div>
+    </details>
+
+    <button type="button" class="btn secondary" onclick="closeFaq()">Понятно, поехали!</button>
+  </div>
 </div>
 
 <script>
@@ -458,7 +587,7 @@
     exhaustFlash:0, smoke:[], soundOn:true
   };
 
-  /* === ГЛУБОКИЙ АУДИОДВИЖОК БЕЗ ПИСКА ПОД КАЖДЫЙ ТИП МОТОРА === */
+  /* === АУДИОДВИЖОК (МОТОРЫ + ВЫДЕЛЕННЫЙ ГРОМКИЙ КАНАЛ СВЕТОФОРА) === */
   function getEngineAudioProfile() {
     const car = state.currentCar || {};
     const engText = String(car.BaseEngine || '').toLowerCase();
@@ -514,7 +643,7 @@
   }
 
   const soundEngine = (() => {
-    let ctx = null, master = null, comp = null, noiseBuf = null;
+    let ctx = null, master = null, comp = null, treeBus = null, noiseBuf = null;
     let eng = null, screech = null, coastTimer = null;
 
     function makeWarmCurve(drive) {
@@ -528,12 +657,20 @@
       if (!AC) return null;
       if (!ctx) {
         ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = state.soundOn ? 0.68 : 0;
+        master.connect(ctx.destination);
+
+        // Компрессор только для двигателя и шума (чтобы не душил светофор)
         comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -12; comp.knee.value = 18; comp.ratio.value = 5;
         comp.attack.value = 0.008; comp.release.value = 0.14;
-        master = ctx.createGain();
-        master.gain.value = state.soundOn ? 0.62 : 0;
-        comp.connect(master); master.connect(ctx.destination);
+        comp.connect(master);
+
+        // Выделенный канал для сигналов светофора напрямую в master
+        treeBus = ctx.createGain();
+        treeBus.gain.value = 1.0;
+        treeBus.connect(master);
 
         const len = ctx.sampleRate * 2;
         noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -559,7 +696,7 @@
       if (!ctx || !master) return;
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(on ? 0.62 : 0, now, 0.03);
+      master.gain.setTargetAtTime(on ? 0.68 : 0, now, 0.03);
       if (!on) stopAll();
     }
 
@@ -589,7 +726,7 @@
       const now = c.currentTime;
       const outGain = c.createGain();
       outGain.gain.setValueAtTime(0.0001, now);
-      outGain.gain.linearRampToValueAtTime(0.46 * profile.stageGain, now + 0.08);
+      outGain.gain.linearRampToValueAtTime(0.44 * profile.stageGain, now + 0.08);
       outGain.connect(comp);
 
       const preFilter = c.createBiquadFilter();
@@ -690,7 +827,7 @@
       const cutoff = p.fMin + Math.pow(r, 1.15) * (p.fMax - p.fMin) * (0.48 + load * 0.58);
       eng.preFilter.frequency.setTargetAtTime(cutoff * 1.45, now, 0.04);
       eng.mainFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
-      eng.outGain.gain.setTargetAtTime((0.22 + load * 0.34 + r * 0.14) * p.stageGain, now, 0.045);
+      eng.outGain.gain.setTargetAtTime((0.18 + load * 0.34 + r * 0.14) * p.stageGain, now, 0.045);
 
       eng.lopeOsc.frequency.setTargetAtTime(p.lopeHz + r * 10, now, 0.05);
       eng.lopeGain.gain.setTargetAtTime(p.lopeAmt * (1 - r * 0.62), now, 0.05);
@@ -754,23 +891,44 @@
       } catch (e) {}
     }
 
+    /* === ОТЧЁТЛИВЫЕ СИГНАЛЫ СВЕТОФОРА (В ОБХОД КОМПРЕССОРА МОТОРА) === */
     function playTreeBeep(kind) {
       if (!state.soundOn) return;
-      const c = ensure(); if (!c) return;
-      const now = c.currentTime, osc = c.createOscillator(), g = c.createGain();
+      const c = ensure(); if (!c || !treeBus) return;
+      const now = c.currentTime;
+
+      const tone = (type, fStart, fEnd, vol, dur, delay = 0, lpHz = 0) => {
+        const t0 = now + delay;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(fStart, t0);
+        if (fEnd && fEnd !== fStart) osc.frequency.linearRampToValueAtTime(fEnd, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+        g.gain.setValueAtTime(vol * 0.85, t0 + dur * 0.65);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        if (lpHz > 0) {
+          const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lpHz;
+          osc.connect(lp); lp.connect(g);
+        } else {
+          osc.connect(g);
+        }
+        g.connect(treeBus);
+        osc.start(t0); osc.stop(t0 + dur + 0.02);
+      };
+
       if (kind === 'green') {
-        osc.type = 'triangle'; osc.frequency.setValueAtTime(680, now);
-        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
-        osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.21);
+        // Звонкий, хорошо различимый сигнал старта (двухголосный)
+        tone('triangle', 988, 988, 0.52, 0.34, 0);
+        tone('sine',     1480, 1480, 0.22, 0.30, 0);
       } else if (kind === 'red') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(110, now + 0.28);
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-        osc.connect(lp); lp.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.32);
+        // Низкий двойной зуммер фальстарта
+        tone('sawtooth', 210, 165, 0.42, 0.17, 0, 950);
+        tone('sawtooth', 175, 130, 0.45, 0.24, 0.18, 850);
       } else {
-        osc.type = 'sine'; osc.frequency.setValueAtTime(420, now);
-        g.gain.setValueAtTime(0.13, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.10);
+        // Чёткий короткий сигнал каждого жёлтого фонаря
+        tone('triangle', 660, 660, 0.46, 0.14, 0);
+        tone('sine',     990, 990, 0.14, 0.12, 0);
       }
     }
 
@@ -908,8 +1066,11 @@
     if (nickEl) nickEl.textContent = nick; if (balEl) balEl.textContent = bal;
   }
 
+  function openFaq() { document.getElementById('faqModal').classList.remove('hidden'); }
+  function closeFaq() { document.getElementById('faqModal').classList.add('hidden'); }
   function openCabinet() { renderCabinetModal(); document.getElementById('cabinetModal').classList.remove('hidden'); }
   function closeCabinet() { document.getElementById('cabinetModal').classList.add('hidden'); }
+
   function getAchLabel(code) {
     const map = { ACH_FIRST_FWD: '🔥 Первый заезд FWD', ACH_FIRST_AWD: '⚡ Первый заезд AWD/4WD' };
     if (map[code]) return map[code];
@@ -1128,11 +1289,9 @@
     } catch (e) { return fallback; }
   }
 
-  /* === ГЛОБАЛЬНЫЙ ПОИСК ИЗОЛИРОВАННЫХ ДИСКОВ (ТОЧНЫЙ ЦЕНТР И РАДИУС БЕЗ ВЫХОДА НА РЕЗИНУ) === */
   function detectWheelGeometry(data, w, h, minX, maxX, minY, maxY, car) {
     const bw = maxX - minX, bh = maxY - minY, total = w * h;
-    const ext = new Uint8Array(total);
-    const q = new Int32Array(total);
+    const ext = new Uint8Array(total), q = new Int32Array(total);
     let head = 0, tail = 0;
 
     const isPassable = (p) => {
@@ -1152,19 +1311,13 @@
     for (let y = by0; y <= by1; y++) { seed(y * w + bx0); seed(y * w + bx1); }
 
     const upperYEnd = Math.min(maxY, Math.floor(minY + bh * 0.48));
-    for (let y = minY; y <= upperYEnd; y += 2) {
-      for (let x = minX; x <= maxX; x += 2) {
-        const p = y * w + x;
-        if (data[p * 4 + 3] > 140) seed(p);
-      }
+    for (let y = minY; y <= upperYEnd; y += 2) for (let x = minX; x <= maxX; x += 2) {
+      const p = y * w + x; if (data[p * 4 + 3] > 140) seed(p);
     }
     const midX0 = Math.floor(minX + bw * 0.42), midX1 = Math.ceil(minX + bw * 0.58);
     const midYEnd = Math.min(maxY, Math.floor(minY + bh * 0.68));
-    for (let y = upperYEnd; y <= midYEnd; y += 2) {
-      for (let x = midX0; x <= midX1; x += 2) {
-        const p = y * w + x;
-        if (data[p * 4 + 3] > 140) seed(p);
-      }
+    for (let y = upperYEnd; y <= midYEnd; y += 2) for (let x = midX0; x <= midX1; x += 2) {
+      const p = y * w + x; if (data[p * 4 + 3] > 140) seed(p);
     }
 
     while (head < tail) {
@@ -1176,25 +1329,17 @@
     }
 
     const locateHalf = (xStartFrac, xEndFrac, fallbackRatio) => {
-      const sx0 = Math.max(minX, Math.floor(minX + bw * xStartFrac));
-      const sx1 = Math.min(maxX, Math.ceil(minX + bw * xEndFrac));
-      const sy0 = Math.max(minY, Math.floor(minY + bh * 0.46));
-      const sy1 = maxY;
+      const sx0 = Math.max(minX, Math.floor(minX + bw * xStartFrac)), sx1 = Math.min(maxX, Math.ceil(minX + bw * xEndFrac));
+      const sy0 = Math.max(minY, Math.floor(minY + bh * 0.46)), sy1 = maxY;
 
       const collectPts = (minPv) => {
         const pts = [];
-        for (let y = sy0; y <= sy1; y++) {
-          for (let x = sx0; x <= sx1; x++) {
-            const p = y * w + x;
-            if (ext[p]) continue;
-            const idx = p * 4;
-            if (data[idx + 3] < 190) continue;
-            const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
-            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-            if (mx > minPv && (mx - mn) < 0.15 && (r - Math.max(g, b)) < 0.08) {
-              pts.push(x, y);
-            }
-          }
+        for (let y = sy0; y <= sy1; y++) for (let x = sx0; x <= sx1; x++) {
+          const p = y * w + x; if (ext[p]) continue;
+          const idx = p * 4; if (data[idx + 3] < 190) continue;
+          const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx > minPv && (mx - mn) < 0.15 && (r - Math.max(g, b)) < 0.08) pts.push(x, y);
         }
         return pts;
       };
@@ -1204,8 +1349,7 @@
 
       if (pts.length >= 60) {
         const step = Math.max(3, Math.round(bw * 0.012));
-        const winR = Math.min(bw * 0.075, bh * 0.25);
-        const winR2 = winR * winR;
+        const winR = Math.min(bw * 0.075, bh * 0.25), winR2 = winR * winR;
         let bestX = minX + bw * fallbackRatio, bestY = minY + bh * 0.74, bestScore = -1;
 
         for (let cy = sy0 + Math.round(bh * 0.08); cy <= sy1 - Math.round(bh * 0.06); cy += step) {
@@ -1219,13 +1363,11 @@
           }
         }
 
-        const keepR = Math.min(bw * 0.082, bh * 0.27);
-        const keepR2 = keepR * keepR;
+        const keepR = Math.min(bw * 0.082, bh * 0.27), keepR2 = keepR * keepR;
         const filt = [];
         let rMinX = maxX, rMaxX = minX, rMinY = maxY, rMaxY = minY;
         for (let i = 0; i < pts.length; i += 2) {
-          const px = pts[i], py = pts[i + 1];
-          const dx = px - bestX, dy = py - bestY;
+          const px = pts[i], py = pts[i + 1], dx = px - bestX, dy = py - bestY;
           if (dx * dx + dy * dy <= keepR2) {
             filt.push(px, py);
             if (px < rMinX) rMinX = px; if (px > rMaxX) rMaxX = px;
@@ -1233,11 +1375,9 @@
           }
         }
 
-        const rimW = rMaxX - rMinX + 1, rimH = rMaxY - rMinY + 1;
-        const aspect = rimH > 0 ? rimW / rimH : 0;
+        const rimW = rMaxX - rMinX + 1, rimH = rMaxY - rMinY + 1, aspect = rimH > 0 ? rimW / rimH : 0;
         if (filt.length >= 60 && aspect > 0.70 && aspect < 1.42 && rimW > bw * 0.05 && rimW < bw * 0.165) {
-          const cx = (rMinX + rMaxX) * 0.5;
-          const cy = (rMinY + rMaxY) * 0.5;
+          const cx = (rMinX + rMaxX) * 0.5, cy = (rMinY + rMaxY) * 0.5;
           const dists = [];
           for (let i = 0; i < filt.length; i += 2) dists.push(Math.hypot(filt[i] - cx, filt[i + 1] - cy));
           dists.sort((a, b) => a - b);
@@ -1259,15 +1399,8 @@
       return { cx: minX + bw * fallbackRatio, cy: maxY - fR * 0.96, rOuter: fR, rRim: fR * 0.68, exactRim: false };
     };
 
-    const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
-    const f2 = (Number(car && car.WheelRearX) || 76) / 100;
-    return {
-      wheels: [
-        locateHalf(0.08, 0.44, Math.min(f1, f2)),
-        locateHalf(0.56, 0.94, Math.max(f1, f2))
-      ],
-      ext
-    };
+    const f1 = (Number(car && car.WheelFrontX) || 23) / 100, f2 = (Number(car && car.WheelRearX) || 76) / 100;
+    return { wheels: [locateHalf(0.08, 0.44, Math.min(f1, f2)), locateHalf(0.56, 0.94, Math.max(f1, f2))], ext };
   }
 
   function buildPaintedCanvas(paintCfg) {
@@ -1413,7 +1546,6 @@
           lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
-        // Поколоночная маска стёкол сверху вниз до подоконной линии (без захода на ручки и без красных полос в окнах)
         const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
         const darkWinThresh = bodyL > 0.38 ? Math.min(0.36, bodyL * 0.48) : 0.16;
@@ -1461,7 +1593,6 @@
           for (let y = Math.max(minY, sMin - 1); y <= Math.min(maxY, eMax + 1); y++) winMask[y * w + x] = 1;
         }
 
-        // Маска фар и решётки радиатора с жёсткой защитой передней арки
         const frontW = wheels[1];
         const lx0 = Math.max(minX, Math.floor(Math.max(minX + bw * 0.87, frontW.cx + frontW.rOuter * 0.55)));
         const ly0 = Math.max(minY, Math.floor(minY + bh * 0.42)), ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
@@ -2170,19 +2301,20 @@
     document.getElementById('raceStatus').textContent = 'Готовность на старте... ждите зелёный!';
     updateShiftIndicators(false); drawStrip();
 
+    // На старте держим холостые чуть тише, чтобы сигналы ёлки звучали максимально чисто
     soundEngine.startEngine(getEngineAudioProfile());
-    soundEngine.updateEngine(0.24, 0.35);
+    soundEngine.updateEngine(0.22, 0.20);
 
     const delay = 700 + Math.floor(Math.random() * 2300), mode = document.getElementById('treeMode').value, step = mode === 'pro' ? 400 : 500;
     if (mode === 'pro') {
       state.timers.push(setTimeout(() => {
         ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow'));
-        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.38, 0.55);
+        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.32, 0.30);
       }, delay));
     } else {
       ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => {
         document.getElementById(id).classList.add('yellow');
-        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.28 + i * 0.05, 0.40 + i * 0.08);
+        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.24 + i * 0.04, 0.24 + i * 0.05);
       }, delay + i * step)));
     }
     state.timers.push(setTimeout(() => {
