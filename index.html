@@ -78,6 +78,7 @@
     }
     .btn.secondary { background:linear-gradient(180deg, #2d3240 0%, #1c202a 100%); border-color:#3d4456; }
     .btn.ok { background:linear-gradient(180deg, #29d668 0%, #169c46 100%); border-color:#4ef088; }
+    .btn.shift-hot { background:linear-gradient(180deg, #facc15 0%, #ca8a04 100%); border-color:#fde047; color:#090a0d; }
     .btn.small { padding:7px 11px; font-size:11px; width:auto; margin-top:0; }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
     .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -99,12 +100,14 @@
     #raceCanvas { display:block; width:100%; height:176px; }
     .cluster { background:#0b0e14; border:1px solid #2c3342; border-radius:13px; padding:9px; margin-bottom:10px; }
     .hud { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
-    .hud-box { background:#07090d; border:1px solid #222733; border-radius:9px; padding:7px 4px; text-align:center; }
+    .hud-box { background:#07090d; border:1px solid #222733; border-radius:9px; padding:7px 3px; text-align:center; }
     .hud-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; }
-    .hud-val { font-size:15px; font-weight:900; margin-top:2px; font-variant-numeric:tabular-nums; }
+    .hud-val { font-size:13px; font-weight:900; margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .hud-val.accent { color:#ff4d5d; }
     .rpm-head { display:flex; justify-content:space-between; font-size:10px; font-weight:800; color:var(--muted); margin-bottom:4px; }
-    .shift-led { padding:2px 7px; border-radius:6px; background:#1a1e28; color:#4b5563; }
+    .shift-led { padding:2px 7px; border-radius:6px; background:#1a1e28; color:#4b5563; transition:background .1s, color .1s; }
+    .shift-led.active { background:var(--ok); color:#052e16; box-shadow:0 0 10px rgba(34,197,94,0.65); }
+    .shift-led.over { background:var(--red); color:#fff; box-shadow:0 0 10px rgba(225,29,46,0.75); }
     .rpm-wrap { background:#06080b; border:1px solid #262c3a; border-radius:8px; height:12px; overflow:hidden; position:relative; }
     .rpm-zone { position:absolute; top:0; bottom:0; left:76%; width:18%; background:rgba(34,197,94,0.22); }
     .rpm-bar { height:100%; width:12%; background:linear-gradient(90deg, #22c55e, #facc15 70%, #ef4444); }
@@ -313,7 +316,7 @@
     temp:25, isBurning:false, burnTimer:null, timers:[], greenAt:0, phase:'idle',
     raceRaf:null, dist:0, speedKmh:0, gear:1, maxGears:5, rpm:0.15,
     etStart:0, rtMs:0, targetEt:12, targetTrap:190, shiftsTotal:4, shiftsDone:0, shiftsPerfect:0,
-    exhaustFlash:0, smoke:[]
+    exhaustFlash:0, smoke:[], soundOn:true
   };
 
   function withTimeout(promise, ms, label) {
@@ -572,7 +575,6 @@
     try {
       imgData = octx.getImageData(0, 0, w, h);
     } catch (e) {
-      // Если картинка загрузилась без CORS — подгружаем Base64 с бэкенда для точной покраски
       ensureReadableSpriteForPaint();
       state.paintedImg = img;
       return;
@@ -580,7 +582,6 @@
 
     const data = imgData.data;
 
-    // 1. Точные границы машины без полупрозрачных краёв и теней
     let minX = w, maxX = 0, minY = h, maxY = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -599,7 +600,6 @@
     const bw = maxX - minX;
     const bh = maxY - minY;
 
-    // 2. Определяем базовый цвет/яркость кузова по центральной зоне дверей
     let sumL = 0, sumS = 0, sinH = 0, cosH = 0, sampleCnt = 0;
     const bx0 = Math.floor(minX + bw * 0.34), bx1 = Math.ceil(minX + bw * 0.66);
     const by0 = Math.floor(minY + bh * 0.47), by1 = Math.ceil(minY + bh * 0.68);
@@ -623,14 +623,12 @@
     const bodyH = ((Math.atan2(sinH, cosH) / (Math.PI * 2)) + 1) % 1;
     const isColoredStock = bodyS > 0.24;
 
-    // 3. Зоны колёс (автоуточнение по шинам + координаты из каталога)
     const wx1 = Number(car.WheelFrontX) || 23;
     const wx2 = Number(car.WheelRearX) || 76;
     const wy  = Number(car.WheelY) || 74;
     const w1 = detectWheelCircle(data, w, h, minX, minY, bw, bh, minX + (wx1 / 100) * bw, minY + (wy / 100) * bh, bodyL);
     const w2 = detectWheelCircle(data, w, h, minX, minY, bw, bh, minX + (wx2 / 100) * bw, minY + (wy / 100) * bh, bodyL);
 
-    // 4. Зона остекления в зависимости от типа кузова
     const bodyType = String(car.Body || '').toLowerCase();
     const isLongGlass = bodyType.includes('suv') || bodyType.includes('van') || bodyType.includes('wagon');
     const isPickup = bodyType.includes('pickup');
@@ -656,13 +654,11 @@
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         const nx = (x - minX) / bw;
 
-        // Исключаем колёса, диски и шины
         const d1 = Math.hypot(x - w1.cx, y - w1.cy) / w1.r;
         const d2 = Math.hypot(x - w2.cx, y - w2.cy) / w2.r;
         let mask = smoothstep(0.96, 1.12, Math.min(d1, d2));
         if (mask <= 0.01) continue;
 
-        // Исключаем тень под машиной и полупрозрачный ореол
         if (ny > 0.85) {
           mask *= 1 - smoothstep(0.85, 0.94, ny) * (1 - smoothstep(0.28, 0.52, lum));
         }
@@ -670,26 +666,21 @@
           mask *= smoothstep(90, 185, a);
         }
 
-        // Исключаем глубокие тени, чёрные решётки, проёмы и молдинги
         mask *= smoothstep(darkCutLo, darkCutHi, lum);
         if (mask <= 0.01) continue;
 
-        // Исключаем стёкла (окна и тёмные стойки)
         const inGlassX = smoothstep(glassX0 - 0.03, glassX0 + 0.03, nx) * (1 - smoothstep(glassX1 - 0.03, glassX1 + 0.03, nx));
         const inGlassY = smoothstep(glassY0 - 0.02, glassY0 + 0.03, ny) * (1 - smoothstep(glassY1 - 0.04, glassY1 + 0.04, ny));
         const glassZone = inGlassX * inGlassY;
         if (glassZone > 0.01) {
           if (bodyL > 0.45) {
-            // На светлой/серебристой машине стёкла заметно темнее кузова
             const keepBrightBody = smoothstep(bodyL * 0.62, bodyL * 0.82, lum);
             mask *= (1 - glassZone) + glassZone * keepBrightBody;
           } else {
-            // На тёмной машине приглушаем область остекления
             mask *= 1 - glassZone * 0.85;
           }
         }
 
-        // Исключаем красные/оранжевые фонари и поворотники (если база нейтральная)
         if (!isColoredStock) {
           const redLead = r - Math.max(g, b);
           const amberLead = Math.min(r - b, g - b);
@@ -699,7 +690,6 @@
             mask *= 1 - smoothstep(0.16, 0.28, amberLead);
           }
         } else {
-          // Если исходный спрайт цветной — красим только пиксели с близким оттенком кузова
           const [ph, ps] = rgbToHsv(r, g, b);
           const satKeep = smoothstep(0.08, 0.22, ps);
           const hueKeep = 1 - smoothstep(0.10, 0.22, hueDist(ph, bodyH));
@@ -708,27 +698,23 @@
 
         if (mask <= 0.01) continue;
 
-        // Реалистичное наложение автоэмали с сохранением объёма и белых бликов
         const rel = lum / Math.max(0.30, bodyL);
         let nr = r, ng = g, nb = b;
 
         if (preset.mode === 'neutral') {
           if (preset.bright < 50) {
-            // Глянцевый чёрный
             const base = Math.pow(Math.min(1.22, rel), 2.15) * 0.22;
             const spec = smoothstep(0.98, 1.28, rel) * 0.46;
             nr = base + spec;
             ng = base + spec;
             nb = base * 1.08 + spec;
           } else {
-            // Белый перламутр
             const base = clamp01(0.20 + Math.pow(Math.min(1.25, rel), 0.78) * 0.77);
             nr = base;
             ng = base;
             nb = clamp01(base * 1.015);
           }
         } else {
-          // Цветная эмаль + глянцевый лак
           const shade = Math.pow(Math.min(1.16, rel), 1.22);
           const spec = smoothstep(0.96, 1.32, rel) * 0.56;
           nr = clamp01(tr * shade) + (1 - clamp01(tr * shade)) * spec;
@@ -940,7 +926,6 @@
 
     let lastErr = '';
 
-    // 1. Сначала пробуем быструю прямую загрузку с CORS (нужно для попиксельной покраски кузова)
     for (let i = 0; i < directCandidates.length; i++) {
       try {
         const url = directCandidates[i];
@@ -952,7 +937,6 @@
       }
     }
 
-    // 2. Загрузка Base64 через Apps Script (всегда позволяет красить кузов без ограничений CORS)
     try {
       const res = await apiPost({ action: 'getCarImage', photoUrl: rawUrl }, 20000);
       if (reqId !== state.spriteReqId) return;
@@ -966,7 +950,6 @@
       lastErr = e && e.message ? e.message : String(e);
     }
 
-    // 3. Последний резерв — прямая загрузка без CORS
     for (let i = 0; i < directCandidates.length; i++) {
       try {
         const url = directCandidates[i];
@@ -1017,6 +1000,23 @@
     };
   }
 
+  function getActiveGearCount() {
+    const u = state.user || {};
+    const transId = String(u.TransID || '');
+    const transName = transId && transId !== 'stock_trans'
+      ? transId
+      : String((state.currentCar && state.currentCar.BaseTrans) || '');
+    if (/10L|10-ст|10AT/i.test(transName)) return 7; // на 402 м используется 6–7 передач из 10
+    if (/9T|9AT/i.test(transName)) return 6;
+    if (/8L|8DCT|8AT|TR-9080/i.test(transName)) return 6;
+    if (/7MT|TR-6070/i.test(transName)) return 5;
+    if (/6L|6T|6MT|T56|TR-6060|TR-3160|S6-40|AF40|Allison/i.test(transName)) return 5;
+    if (/5L|5MT|AR5|T5\b/i.test(transName)) return 5;
+    if (/4L|4T|700R4|200-4R|4MT|M21|M22/i.test(transName)) return 4;
+    if (/TH350|TH400/i.test(transName)) return 3;
+    return 5;
+  }
+
   function renderShop() {
     const el = document.getElementById('shopList');
     const car = state.currentCar, u = state.user || {}, isAdmin = u.Role === 'admin';
@@ -1059,19 +1059,115 @@
     saveAuth(state.user, state.sessionToken);
   }
 
+  function updateShiftIndicators(isMT) {
+    const led = document.getElementById('shiftLed');
+    const btn = document.getElementById('shiftBtn');
+    const canShift = state.phase === 'racing' && state.gear < state.maxGears;
+    const inZone = canShift && state.rpm >= 0.76 && state.rpm <= 0.94;
+    const isOver = canShift && state.rpm > 0.94;
+    if (led) {
+      led.className = 'shift-led' + (inZone ? ' active' : (isOver ? ' over' : ''));
+    }
+    if (btn && isMT) {
+      btn.classList.toggle('shift-hot', inZone);
+    }
+  }
+
+  function spawnSmoke(x, y, count = 2) {
+    for (let i = 0; i < count; i++) {
+      state.smoke.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: -1.4 - Math.random() * 1.8,
+        vy: -0.4 - Math.random() * 0.9,
+        r: 7 + Math.random() * 9,
+        alpha: 0.48 + Math.random() * 0.2
+      });
+    }
+    if (state.smoke.length > 48) state.smoke.splice(0, state.smoke.length - 48);
+  }
+
+  function stepSmoke() {
+    for (let i = state.smoke.length - 1; i >= 0; i--) {
+      const p = state.smoke[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.r += 0.55;
+      p.alpha -= 0.025;
+      if (p.alpha <= 0.01) state.smoke.splice(i, 1);
+    }
+  }
+
   function startBurn(e) {
     if (e) e.preventDefault();
     if (state.phase === 'racing' || state.burnTimer) return;
     state.isBurning = true;
-    state.burnTimer = setInterval(() => { state.temp = Math.min(110, state.temp + 2); document.getElementById('tempBar').style.width = (state.temp/110*100)+'%'; document.getElementById('tempLabel').textContent = `${Math.round(state.temp)} °C`; drawStrip(); }, 75);
+    state.burnTimer = setInterval(() => {
+      state.temp = Math.min(110, state.temp + 2);
+      document.getElementById('tempBar').style.width = (state.temp / 110 * 100) + '%';
+      document.getElementById('tempLabel').textContent = `${Math.round(state.temp)} °C`;
+      const drive = String(state.selectedDrive || 'RWD');
+      if (drive.indexOf('FWD') !== -1) {
+        spawnSmoke(152, 134, 2);
+      } else if (drive.indexOf('AWD') !== -1 || drive.indexOf('4WD') !== -1) {
+        spawnSmoke(62, 134, 1);
+        spawnSmoke(152, 134, 1);
+      } else {
+        spawnSmoke(62, 134, 2);
+      }
+      stepSmoke();
+      drawStrip();
+    }, 65);
   }
-  function stopBurn() { state.isBurning = false; clearInterval(state.burnTimer); state.burnTimer = null; }
+
+  function stopBurn() {
+    state.isBurning = false;
+    clearInterval(state.burnTimer);
+    state.burnTimer = null;
+    if (state.smoke.length) {
+      const fade = () => {
+        if (state.isBurning || state.phase === 'racing' || !state.smoke.length) return;
+        stepSmoke();
+        drawStrip();
+        if (state.smoke.length) requestAnimationFrame(fade);
+      };
+      requestAnimationFrame(fade);
+    }
+  }
 
   function startTree() {
     if (!state.currentCar) return;
-    stopBurn(); state.timers.forEach(clearTimeout); state.timers = [];
+    stopBurn();
+    if (state.raceRaf) { cancelAnimationFrame(state.raceRaf); state.raceRaf = null; }
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
     ['b1','b2','b3','bg','br'].forEach(id => document.getElementById(id).className = 'bulb');
-    state.phase = 'staging'; state.greenAt = 0; state.dist = 0; state.gear = 1; state.rpm = 0.25;
+
+    state.maxGears = getActiveGearCount();
+    state.shiftsTotal = Math.max(1, state.maxGears - 1);
+    state.shiftsDone = 0;
+    state.shiftsPerfect = 0;
+    state.phase = 'staging';
+    state.greenAt = 0;
+    state.dist = 0;
+    state.speedKmh = 0;
+    state.gear = 1;
+    state.rpm = 0.24;
+    state.exhaustFlash = 0;
+    state.smoke = [];
+
+    document.getElementById('hudSpeed').textContent = '0 км/ч';
+    document.getElementById('hudDist').textContent = '0 м';
+    document.getElementById('hudGear').textContent = '1';
+    document.getElementById('hudTime').textContent = '0.000';
+    document.getElementById('rpmBar').style.width = '24%';
+    document.getElementById('rewardReasons').textContent = '';
+    document.getElementById('shiftBtn').classList.add('hidden');
+    document.getElementById('shiftBtn').classList.remove('shift-hot');
+    document.getElementById('raceStatus').textContent = 'Готовность на старте... ждите зелёный!';
+    updateShiftIndicators(false);
+    drawStrip();
+
     const delay = 700 + Math.floor(Math.random() * 2300);
     const mode = document.getElementById('treeMode').value;
     const step = mode === 'pro' ? 400 : 500;
@@ -1080,65 +1176,330 @@
     } else {
       ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => document.getElementById(id).classList.add('yellow'), delay + i * step)));
     }
-    state.timers.push(setTimeout(() => { document.getElementById('bg').classList.add('green'); state.greenAt = performance.now(); document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!'; }, delay + (mode === 'pro' ? 400 : 1500)));
+    state.timers.push(setTimeout(() => {
+      document.getElementById('bg').classList.add('green');
+      state.greenAt = performance.now();
+      document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!';
+    }, delay + (mode === 'pro' ? 400 : 1500)));
   }
 
   function pressGas() {
     if (state.phase !== 'staging') return;
-    if (!state.greenAt) { document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!'; state.phase = 'idle'; return; }
+    if (!state.greenAt) {
+      state.timers.forEach(clearTimeout);
+      state.timers = [];
+      document.getElementById('br').classList.add('red');
+      document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
+      state.phase = 'idle';
+      return;
+    }
+
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
-    state.phase = 'racing'; state.etStart = performance.now();
-    const st = getBuildStats(), pw = st.hp / st.weight;
+    state.phase = 'racing';
+    state.etStart = performance.now();
+    state.gear = 1;
+    state.rpm = 0.34;
+    state.shiftsDone = 0;
+    state.shiftsPerfect = 0;
+
+    const st = getBuildStats();
+    const pw = st.hp / st.weight;
     const tempHit = state.temp >= 65 && state.temp <= 85;
     state.targetEt = Math.max(5.65, (15.8 - pw * 17.5 - st.bonusEt) + (tempHit ? 0 : 0.35) + Math.random() * 0.16);
     state.targetTrap = Math.round(145 + pw * 230 + st.bonusEt * 18);
+
     const isMT = document.getElementById('driveMode').value === 'MT';
     document.getElementById('shiftBtn').classList.toggle('hidden', !isMT);
-    const dur = Math.min(4500, Math.max(2600, state.targetEt * 300));
+    document.getElementById('raceStatus').textContent = isMT ? 'Разгон! Переключайте в зелёной зоне RPM' : 'Полный газ к финишу 402 м!';
+
+    const dur = Math.min(5200, Math.max(3000, state.targetEt * 340));
+    const maxG = Math.max(3, state.maxGears || 5);
+
+    // Нелинейные пороги переключения в AT (1-я короче, высшие длиннее)
+    const shiftPoints = [];
+    for (let g = 1; g < maxG; g++) {
+      shiftPoints.push(Math.pow(g / maxG, 1.18));
+    }
+
+    let lastTs = state.etStart;
+
     const loop = ts => {
+      const dt = Math.min(0.08, Math.max(0.008, (ts - lastTs) / 1000));
+      lastTs = ts;
       const p = Math.min(1, (ts - state.etStart) / dur);
-      state.dist = 402 * Math.pow(p, 1.35); state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
-      state.rpm = isMT ? Math.min(0.99, state.rpm + 0.015) : (0.42 + ((1 + p * 4.9) % 1) * 0.54);
+
+      state.dist = 402 * Math.pow(p, 1.32);
+      state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
+
+      if (isMT) {
+        // Скорость набора оборотов зависит от передачи (на 1-й быстрее, на высших плавнее)
+        const rpmRate = (0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24);
+        state.rpm = Math.min(0.99, state.rpm + rpmRate * dt);
+      } else {
+        let targetGear = 1;
+        for (let i = 0; i < shiftPoints.length; i++) {
+          if (p >= shiftPoints[i]) targetGear = i + 2;
+        }
+        if (targetGear > state.gear) {
+          state.gear = targetGear;
+          state.exhaustFlash = 1;
+        }
+        const segStart = state.gear === 1 ? 0 : shiftPoints[state.gear - 2];
+        const segEnd = state.gear >= maxG ? 1 : shiftPoints[state.gear - 1];
+        const segP = clamp01((p - segStart) / Math.max(0.05, segEnd - segStart));
+        const rpmLow = state.gear === 1 ? 0.34 : 0.52;
+        const rpmHigh = state.gear >= maxG ? 0.93 : 0.91;
+        state.rpm = rpmLow + segP * (rpmHigh - rpmLow);
+      }
+
+      if (state.exhaustFlash > 0) state.exhaustFlash = Math.max(0, state.exhaustFlash - dt * 6);
+      if (p < 0.14) spawnSmoke(56, 136, 1);
+      stepSmoke();
+
       document.getElementById('hudSpeed').textContent = `${Math.round(state.speedKmh)} км/ч`;
       document.getElementById('hudDist').textContent = `${Math.round(state.dist)} м`;
       document.getElementById('hudGear').textContent = `${state.gear}`;
       document.getElementById('hudTime').textContent = (state.targetEt * p).toFixed(3);
       document.getElementById('rpmBar').style.width = `${Math.round(state.rpm * 100)}%`;
+      updateShiftIndicators(isMT);
       drawStrip();
-      if (p < 1) state.raceRaf = requestAnimationFrame(loop); else finishRace(isMT, tempHit);
+
+      if (p < 1) {
+        state.raceRaf = requestAnimationFrame(loop);
+      } else {
+        finishRace(isMT, tempHit);
+      }
     };
     state.raceRaf = requestAnimationFrame(loop);
   }
 
-  function pressShift() { if (state.phase === 'racing' && state.gear < state.maxGears) { state.gear++; state.rpm = 0.45; } }
+  function pressShift() {
+    if (state.phase !== 'racing' || state.gear >= state.maxGears) return;
+    const isPerfect = state.rpm >= 0.76 && state.rpm <= 0.94;
+    state.shiftsDone++;
+    if (isPerfect) state.shiftsPerfect++;
+    else state.targetEt += 0.07;
+    state.gear++;
+    state.rpm = 0.48;
+    state.exhaustFlash = 1;
+    document.getElementById('hudGear').textContent = `${state.gear}`;
+    updateShiftIndicators(true);
+  }
 
   async function finishRace(isMT, tempHit) {
-    state.phase = 'idle'; document.getElementById('shiftBtn').classList.add('hidden');
+    state.phase = 'idle';
+    state.raceRaf = null;
+    document.getElementById('shiftBtn').classList.add('hidden');
+    document.getElementById('shiftBtn').classList.remove('shift-hot');
+    updateShiftIndicators(false);
+
     const et = Number(state.targetEt.toFixed(3));
-    document.getElementById('raceStatus').textContent = `Финиш! ET ${et.toFixed(3)} с • RT ${(state.rtMs/1000).toFixed(3)} с`;
+    const shiftsPct = isMT && state.shiftsTotal > 0
+      ? Math.min(100, Math.round((state.shiftsPerfect / state.shiftsTotal) * 100))
+      : 0;
+    const mtNote = isMT ? ` • Перекл. ${shiftsPct}%` : '';
+    document.getElementById('raceStatus').textContent = `Финиш! ET ${et.toFixed(3)} с • RT ${(state.rtMs / 1000).toFixed(3)} с${mtNote}`;
+
     if (state.user && state.sessionToken) {
       const res = await apiPost({
         action:'saveRun', userId:state.user.UserID, sessionToken:state.sessionToken, nickname:state.user.Nickname,
         carId:state.currentCar.ID, drivetrain:state.selectedDrive, rt:state.rtMs, et, trapSpeed:state.targetTrap,
-        tempHit, driveMode:isMT?'MT':'AT', shiftsPerfect:0, shiftsPct:0
+        tempHit, driveMode:isMT ? 'MT' : 'AT', shiftsPerfect:state.shiftsPerfect, shiftsPct
       });
       if (res && res.ok) {
-        state.user.Credits = res.credits; saveAuth(state.user, state.sessionToken);
-        document.getElementById('rewardReasons').textContent = res.reasons && res.reasons.length ? `+${res.earned} NR (${res.reasons.join(', ')})` : '0 NR';
+        state.user.Credits = res.credits;
+        saveAuth(state.user, state.sessionToken);
+        document.getElementById('rewardReasons').textContent = res.reasons && res.reasons.length
+          ? `+${res.earned} NR (${res.reasons.join(', ')})`
+          : '0 NR';
         loadBootstrap();
       }
     }
   }
 
   function drawStrip() {
-    const c = document.getElementById('raceCanvas'); if (!c) return;
-    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = '#0d1017'; ctx.fillRect(0, 0, c.width, 108);
-    ctx.fillStyle = '#181c24'; ctx.fillRect(0, 108, c.width, 68);
-    const x = 24 + Math.min(1, state.dist / 402) * 250;
+    const c = document.getElementById('raceCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const W = c.width;
+    const H = c.height;
+    const pxPerMeter = 12;
+    const progress = clamp01(state.dist / 402);
+    const carScreenX = 34 + progress * 155;
+    const carFrontX = carScreenX + 168;
+    const worldOffset = state.dist * pxPerMeter;
+
+    // 1. Ночное небо и зарево стадиона
+    const sky = ctx.createLinearGradient(0, 0, 0, 108);
+    sky.addColorStop(0, '#05070d');
+    sky.addColorStop(0.65, '#0d1220');
+    sky.addColorStop(1, '#1a1f2e');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, 108);
+
+    // 2. Дальние трибуны / силуэт трека (медленный параллакс)
+    const standShift = (worldOffset * 0.18) % 140;
+    ctx.fillStyle = '#0c101a';
+    for (let sx = -standShift - 140; sx < W + 140; sx += 140) {
+      ctx.fillRect(sx + 10, 66, 98, 28);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(sx + 16, 72, 86, 3);
+      ctx.fillRect(sx + 16, 79, 86, 3);
+      ctx.fillStyle = '#0c101a';
+    }
+
+    // 3. Мачты прожекторов со свечением (средний параллакс)
+    const lightSpacing = 175;
+    const lightShift = (worldOffset * 0.42) % lightSpacing;
+    for (let lx = -lightShift; lx < W + lightSpacing; lx += lightSpacing) {
+      ctx.fillStyle = '#252c3c';
+      ctx.fillRect(lx, 20, 3, 74);
+      ctx.fillStyle = '#384154';
+      ctx.fillRect(lx - 8, 17, 19, 5);
+
+      const glow = ctx.createRadialGradient(lx + 1, 22, 2, lx + 1, 22, 46);
+      glow.addColorStop(0, 'rgba(255,244,214,0.45)');
+      glow.addColorStop(0.4, 'rgba(255,244,214,0.10)');
+      glow.addColorStop(1, 'rgba(255,244,214,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx + 1, 22, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(lx - 6, 18, 15, 3);
+    }
+
+    // 4. Бетонный отбойник с красно-белой разметкой
+    ctx.fillStyle = '#222836';
+    ctx.fillRect(0, 92, W, 16);
+    ctx.fillStyle = '#31394b';
+    ctx.fillRect(0, 92, W, 2);
+    const stripeShift = worldOffset % 44;
+    for (let bx = -stripeShift - 44; bx < W + 44; bx += 44) {
+      ctx.fillStyle = 'rgba(225,29,46,0.68)';
+      ctx.fillRect(bx, 102, 20, 4);
+      ctx.fillStyle = 'rgba(241,245,249,0.55)';
+      ctx.fillRect(bx + 22, 102, 20, 4);
+    }
+
+    // 5. Асфальт дрэг-стрипа
+    const road = ctx.createLinearGradient(0, 108, 0, H);
+    road.addColorStop(0, '#181c26');
+    road.addColorStop(0.45, '#1f2430');
+    road.addColorStop(1, '#12151d');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, 108, W, H - 108);
+
+    // Проклеенная резиновая дорожка (launch groove)
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(0, 128, W, 24);
+
+    // Верхняя и нижняя белые кромки трассы
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(0, 109, W, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(0, H - 6, W, 2);
+
+    // Пунктирная разметка полосы
+    const dashPeriod = 56;
+    const dashShift = worldOffset % dashPeriod;
+    ctx.fillStyle = 'rgba(250,204,21,0.45)';
+    for (let dx = -dashShift; dx < W + dashPeriod; dx += dashPeriod) {
+      ctx.fillRect(dx, 140, 26, 2);
+    }
+
+    // 6. Знаки дистанции и линии старта / финиша
+    const markers = [
+      { m: 0,   label: 'START',  isStart: true },
+      { m: 18,  label: '60 FT' },
+      { m: 100, label: '100 M' },
+      { m: 200, label: '200 M' },
+      { m: 300, label: '300 M' },
+      { m: 402, label: '402 M',  isFinish: true }
+    ];
+    ctx.font = 'bold 9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    markers.forEach(mk => {
+      const mx = carFrontX + (mk.m - state.dist) * pxPerMeter;
+      if (mx < -40 || mx > W + 40) return;
+
+      // Табличка на отбойнике
+      ctx.fillStyle = mk.isFinish ? '#e11d2e' : (mk.isStart ? '#22c55e' : '#111520');
+      ctx.fillRect(mx - 19, 73, 38, 14);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx - 19, 73, 38, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(mk.label, mx, 83);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(mx - 1, 87, 2, 6);
+
+      // Линия старта
+      if (mk.isStart) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(mx - 2, 110, 4, H - 116);
+      }
+
+      // Клетчатая линия финиша
+      if (mk.isFinish) {
+        const sq = 7;
+        for (let row = 0; row < 9; row++) {
+          for (let col = 0; col < 2; col++) {
+            ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0b0e14';
+            ctx.fillRect(mx - sq + col * sq, 110 + row * sq, sq, sq);
+          }
+        }
+      }
+    });
+
+    // 7. Дым из-под шин
+    for (let i = 0; i < state.smoke.length; i++) {
+      const p = state.smoke[i];
+      ctx.fillStyle = `rgba(226,232,240,${p.alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 8. Тень и спрайт автомобиля (с сохранением пропорций)
+    const shakeY = state.isBurning ? ((Math.random() - 0.5) * 2.2) : 0;
+    const squat = state.phase === 'racing' ? Math.max(0, 1 - progress * 2.2) * 1.8 : 0;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.52)';
+    ctx.beginPath();
+    ctx.ellipse(carScreenX + 94, 146, 78, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Вспышка из выхлопа при переключении передачи
+    if (state.exhaustFlash > 0.05) {
+      const fx = carScreenX + 8;
+      const fy = 132 + shakeY;
+      const fg = ctx.createRadialGradient(fx, fy, 1, fx - 14, fy, 26 * state.exhaustFlash);
+      fg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      fg.addColorStop(0.35, 'rgba(251,146,60,0.85)');
+      fg.addColorStop(0.7, 'rgba(59,130,246,0.45)');
+      fg.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.ellipse(fx - 10, fy, 24 * state.exhaustFlash, 7 * state.exhaustFlash, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     const sprite = state.paintedImg || state.carImg;
-    if (sprite) ctx.drawImage(sprite, x, 62, 190, 88);
-    else { ctx.fillStyle = '#e11d2e'; ctx.fillRect(x + 20, 96, 150, 34); }
+    if (sprite) {
+      const sw = sprite.naturalWidth || sprite.width || 190;
+      const sh = sprite.naturalHeight || sprite.height || 88;
+      const scale = Math.min(186 / sw, 88 / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      const drawX = carScreenX + (186 - dw) / 2;
+      const drawY = 148 - dh + shakeY + squat;
+      ctx.drawImage(sprite, drawX, drawY, dw, dh);
+    } else {
+      ctx.fillStyle = '#e11d2e';
+      ctx.fillRect(carScreenX + 18, 108 + shakeY, 150, 34);
+    }
   }
 
   function parseLbNum(v, fb) { const n = Number(String(v == null ? '' : v).trim().replace(',', '.')); return isNaN(n) ? fb : n; }
@@ -1188,7 +1549,11 @@
       `<div class="chl"><div style="display:flex;justify-content:space-between;"><strong>${c.Title}</strong><span class="chl-rew">+${c.Reward} NR</span></div><div class="shop-meta">${c.Metric} • ${c.TargetValue}</div></div>`
     ).join('') : '<div class="shop-meta">Нет активных челленджей</div>';
   }
-  function toggleSound() {}
+  function toggleSound() {
+    state.soundOn = !state.soundOn;
+    const btn = document.getElementById('soundToggleBtn');
+    if (btn) btn.textContent = state.soundOn ? '🔊' : '🔇';
+  }
 
   async function loadBootstrap() {
     const stage = document.getElementById('carStage');
@@ -1216,6 +1581,7 @@
       populateSelectors(state.currentCar ? state.currentCar.ID : (state.user && state.user.CarID));
       renderChallenges();
       renderLb();
+      drawStrip();
     } catch (err) {
       const errText = 'Ошибка загрузки каталога: ' + (err && err.message ? err.message : String(err));
       if (stage) stage.innerHTML = `<div class="no-sprite">${errText}</div>`;
@@ -1225,6 +1591,7 @@
 
   (async () => {
     try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
+    drawStrip();
     try { await authenticateOnStart(); } catch (e) {}
     await loadBootstrap();
   })();
