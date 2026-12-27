@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>NR Service • Drag Lab</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg:#090a0d; --panel:#14171f; --panel-top:#1c202b; --red:#e11d2e; --red-dark:#8f0f1b;
@@ -23,19 +26,116 @@
       background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px;
     }
     .app-shell { max-width:540px; margin:0 auto; }
+
+    /* === НОВАЯ ШАПКА В СТИЛЕ ШИЛЬДИКА NR SERVICE === */
     .header {
-      display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;
-      padding:10px 12px; background:linear-gradient(180deg, #1b1f29 0%, #11141b 100%);
-      border:1px solid var(--border); border-radius:14px;
+      position:relative; display:flex; justify-content:space-between; align-items:center;
+      gap:8px; margin-bottom:12px; padding:9px 10px; border-radius:15px; overflow:hidden;
+      background:
+        radial-gradient(120% 140% at 0% 0%, rgba(225,29,46,0.16), transparent 55%),
+        linear-gradient(180deg, #1c202a 0%, #10131a 100%);
+      border:1px solid #2e3444;
+      box-shadow:0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
     }
-    .logo { font-weight:900; letter-spacing:.8px; font-size:16px; display:flex; align-items:center; gap:7px; }
-    .logo-led { width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); }
-    .logo span { color:var(--red); }
-    .header-right { display:flex; align-items:center; gap:6px; }
+    .header::after {
+      content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
+      background:linear-gradient(90deg, #cf2420 0%, #e11d2e 38%, rgba(255,255,255,0.16) 72%, transparent 100%);
+    }
+    .brand-wrap { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+    .nr-emblem {
+      display:inline-flex; align-items:center; padding:3px 7px 2px; border-radius:5px;
+      background:linear-gradient(180deg, #1d2026 0%, #0d0f13 55%, #161920 100%);
+      border:1.5px solid #59606f;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.55);
+      line-height:1; white-space:nowrap;
+    }
+    .nr-emblem span {
+      font-family:"Alfa Slab One","Rockwell","Arial Black",serif;
+      font-size:15px; font-weight:400; letter-spacing:0.6px; text-transform:uppercase;
+      text-shadow:0 1px 2px rgba(0,0,0,0.85);
+    }
+    .nr-emblem .nr-red { color:#cf2620; margin-right:2px; }
+    .nr-emblem .nr-white { color:#f4f2e8; }
+    .brand-sub {
+      display:flex; align-items:center; gap:5px; padding-left:2px;
+      font-size:9px; font-weight:900; letter-spacing:1.7px; color:#9ba3b4; text-transform:uppercase; white-space:nowrap;
+    }
+    .logo-led { width:6px; height:6px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); flex:0 0 auto; }
+
+    .header-right { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
     .icon-btn {
-      background:linear-gradient(180deg, #272c38, #191d26); border:1px solid #353b4a;
-      color:#fff; border-radius:9px; width:32px; height:30px; cursor:pointer; font-size:14px;
+      background:linear-gradient(180deg, #272c38, #171b24); border:1px solid #353b4a;
+      color:#fff; border-radius:10px; width:34px; height:36px; cursor:pointer; font-size:14px;
+      display:flex; align-items:center; justify-content:center; flex:0 0 auto;
     }
+    .profile-btn {
+      display:flex; align-items:center; gap:7px; padding:4px 8px 4px 5px; height:36px;
+      background:linear-gradient(180deg, #222734 0%, #141821 100%);
+      border:1px solid #384052; border-radius:10px; color:#fff; cursor:pointer;
+      text-align:left; max-width:176px; transition:border-color .15s, transform .1s;
+    }
+    .profile-btn:active { transform:scale(0.97); border-color:#ff4d5d; }
+    .profile-ava {
+      width:24px; height:24px; border-radius:7px; flex:0 0 auto;
+      background:linear-gradient(135deg, #e11d2e, #8f0f1b);
+      display:flex; align-items:center; justify-content:center;
+      font-size:11px; font-weight:900; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .profile-meta { display:flex; flex-direction:column; min-width:0; line-height:1.15; }
+    .profile-nick {
+      font-size:11px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:112px;
+    }
+    .profile-bal { font-size:10px; font-weight:800; color:var(--warn); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .profile-chev { font-size:14px; color:#7e8799; font-weight:700; line-height:1; }
+
+    /* === ЛИЧНЫЙ КАБИНЕТ (МОДАЛЬНОЕ ОКНО) === */
+    .modal-backdrop {
+      position:fixed; inset:0; z-index:999; background:rgba(4,6,10,0.78); backdrop-filter:blur(4px);
+      display:flex; align-items:center; justify-content:center; padding:14px;
+    }
+    .modal-card {
+      width:100%; max-width:460px; max-height:88vh; overflow-y:auto;
+      background:linear-gradient(180deg, #1b202b 0%, #12151e 100%);
+      border:1px solid #343b4d; border-radius:18px; padding:15px;
+      box-shadow:0 18px 48px rgba(0,0,0,0.7);
+    }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+    .modal-user { display:flex; align-items:center; gap:10px; min-width:0; }
+    .modal-ava {
+      width:40px; height:40px; border-radius:12px; flex:0 0 auto;
+      background:linear-gradient(135deg, #f2283a, #99101c);
+      display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:900;
+      box-shadow:0 4px 12px rgba(225,29,46,0.35);
+    }
+    .modal-title { font-size:16px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .modal-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+    .modal-close {
+      width:32px; height:32px; border-radius:9px; border:1px solid #353c4d;
+      background:#1a1e28; color:#cbd5e1; font-size:15px; font-weight:800; cursor:pointer; flex:0 0 auto;
+    }
+    .cab-balance {
+      display:flex; justify-content:space-between; align-items:center; padding:11px 12px; margin-bottom:10px;
+      border-radius:12px; background:linear-gradient(90deg, rgba(225,29,46,0.16), rgba(250,204,21,0.08));
+      border:1px solid rgba(250,204,21,0.28);
+    }
+    .cab-bal-val { font-size:18px; font-weight:900; color:var(--warn); font-variant-numeric:tabular-nums; }
+    .cab-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:10px; }
+    .cab-stat { background:#0c0f15; border:1px solid #262c3a; border-radius:11px; padding:8px 5px; text-align:center; }
+    .cab-stat-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; font-weight:700; }
+    .cab-stat-val { font-size:14px; font-weight:900; margin-top:3px; font-variant-numeric:tabular-nums; }
+    .cab-section { background:#0d1017; border:1px solid #252b38; border-radius:12px; padding:10px 11px; margin-bottom:10px; }
+    .cab-sec-title { font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:7px; letter-spacing:.5px; }
+    .cab-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; font-size:12px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .cab-row:last-child { border-bottom:none; }
+    .cab-row span:first-child { color:var(--muted); }
+    .cab-row strong { color:#fff; text-align:right; }
+    .ach-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+    .ach-chip {
+      padding:4px 8px; border-radius:8px; font-size:11px; font-weight:700;
+      background:rgba(34,197,94,0.14); color:#86efac; border:1px solid rgba(34,197,94,0.35);
+    }
+    .cab-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+
     .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-bottom:12px; }
     .tab {
       background:linear-gradient(180deg, #1e222d 0%, #13161e 100%); border:1px solid var(--border);
@@ -154,10 +254,22 @@
 <body>
 <div class="app-shell">
   <div class="header">
-    <div class="logo"><span class="logo-led"></span>NR SERVICE <span>DRAG LAB</span></div>
+    <div class="brand-wrap">
+      <div class="nr-emblem" aria-label="NR SERVICE">
+        <span class="nr-red">NR</span><span class="nr-white">SERVICE</span>
+      </div>
+      <div class="brand-sub"><span class="logo-led"></span>DRAG LAB • GM</div>
+    </div>
     <div class="header-right">
-      <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()">🔊</button>
-      <span class="badge" id="userBadge">Гость • 0 NR</span>
+      <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Звук">🔊</button>
+      <button type="button" class="profile-btn" id="userBadge" onclick="openCabinet()" title="Открыть личный кабинет">
+        <span class="profile-ava" id="userAvatar">Г</span>
+        <span class="profile-meta">
+          <span class="profile-nick" id="userNickEl">Гость</span>
+          <span class="profile-bal" id="userBalEl">0 NR</span>
+        </span>
+        <span class="profile-chev">›</span>
+      </button>
     </div>
   </div>
 
@@ -204,9 +316,9 @@
 
     <div class="card hidden" id="profileCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
+        <div onclick="openCabinet()" style="cursor:pointer;">
           <div style="font-weight:800;font-size:14px;" id="profileName">Профиль</div>
-          <div style="font-size:12px;color:var(--ok);">● Авторизован в NR Drag Lab</div>
+          <div style="font-size:12px;color:var(--ok);">● Личный кабинет NR Drag Lab ›</div>
         </div>
         <button class="btn small secondary" onclick="doLogout()">Выйти</button>
       </div>
@@ -305,6 +417,11 @@
   </div>
 </div>
 
+<!-- ЛИЧНЫЙ КАБИНЕТ -->
+<div class="modal-backdrop hidden" id="cabinetModal" onclick="if(event.target.id==='cabinetModal') closeCabinet()">
+  <div class="modal-card" id="cabinetBody"></div>
+</div>
+
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbx85RpH_faAPWwV7YPpb4XfEHsPn0A20g8tDfaIMLTFWKXyvgw_yiY9D52aigHu151d/exec';
   const AUTH_KEY = 'nr_drag_gh_auth_v1';
@@ -349,12 +466,13 @@
     exhaustFlash:0, smoke:[], soundOn:true
   };
 
+  function fmtNum(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
   function withTimeout(promise, ms, label) {
     let timerId;
     const timeoutPromise = new Promise((_, reject) => {
-      timerId = setTimeout(() => {
-        reject(new Error((label || 'Запрос') + ' превысил таймаут ' + Math.round(ms / 1000) + ' сек'));
-      }, ms);
+      timerId = setTimeout(() => reject(new Error((label || 'Запрос') + ' превысил таймаут ' + Math.round(ms / 1000) + ' сек')), ms);
     });
     return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timerId));
   }
@@ -381,9 +499,7 @@
       if (raw.body.id && raw.body.id !== 'custom') {
         const mb = BODY_PRESETS.find(x => x.id === raw.body.id);
         body = mb ? Object.assign({}, mb) : Object.assign({}, raw.body);
-      } else {
-        body = Object.assign({}, raw.body);
-      }
+      } else body = Object.assign({}, raw.body);
     }
     if (raw && raw.rims) {
       const mr = RIM_PRESETS.find(x => x.id === raw.rims.id);
@@ -392,10 +508,7 @@
     return { body, rims };
   }
 
-  function getCarPaint(carId) {
-    return normalizePaint(state.paintMap[String(carId || '')]);
-  }
-
+  function getCarPaint(carId) { return normalizePaint(state.paintMap[String(carId || '')]); }
   function getPaintPartKey(part) {
     if (!part || part.mode === 'stock' || part.id === 'stock') return 'stock';
     if (part.id === 'custom') return `custom:${Math.round(part.hue || 0)}:${Math.round(part.sat || 0)}:${Math.round(part.bright || 90)}`;
@@ -412,11 +525,7 @@
     const rimsCost = (rimsChanged && getPaintPartKey(draft.rims) !== 'stock') ? state.paintPrices.rims : 0;
     const isAdmin = Boolean(state.user && state.user.Role === 'admin');
     const rawCost = bodyCost + rimsCost;
-    return {
-      applied, draft, bodyChanged, rimsChanged,
-      hasChanges: bodyChanged || rimsChanged,
-      rawCost, finalCost: isAdmin ? 0 : rawCost, isAdmin
-    };
+    return { applied, draft, bodyChanged, rimsChanged, hasChanges: bodyChanged || rimsChanged, rawCost, finalCost: isAdmin ? 0 : rawCost, isAdmin };
   }
 
   function saveAuth(user, token) {
@@ -425,18 +534,12 @@
     if (user && user.CarID && user.Color && String(user.Color).trim().startsWith('{')) {
       try {
         const parsed = JSON.parse(user.Color);
-        if (parsed && (parsed.body || parsed.rims)) {
-          state.paintMap[String(user.CarID)] = normalizePaint(parsed);
-        }
+        if (parsed && (parsed.body || parsed.rims)) state.paintMap[String(user.CarID)] = normalizePaint(parsed);
       } catch (e) {}
     }
     try { localStorage.setItem(AUTH_KEY, JSON.stringify({ user, token: state.sessionToken })); } catch (e) {}
-    updateUserBadge();
-    renderAuthCard();
-    renderGaragePaintSummary();
-    refreshAppliedSprite();
-    renderShop();
-    renderLb();
+    updateUserBadge(); renderAuthCard(); renderGaragePaintSummary(); refreshAppliedSprite(); renderShop(); renderLb();
+    if (!document.getElementById('cabinetModal').classList.contains('hidden')) renderCabinetModal();
   }
 
   function renderAuthCard() {
@@ -450,13 +553,146 @@
     state.user = null; state.sessionToken = '';
     try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
     updateUserBadge(); renderAuthCard(); renderShop(); renderLb();
+    closeCabinet();
   }
 
   function updateUserBadge() {
-    const el = document.getElementById('userBadge');
-    if (!state.user) { el.textContent = 'Гость • 0 NR'; return; }
-    const bal = state.user.Role === 'admin' ? 'ADMIN ∞' : `${Number(state.user.Credits) || 0} NR`;
-    el.textContent = `${state.user.Nickname} • ${bal}`;
+    const ava = document.getElementById('userAvatar');
+    const nickEl = document.getElementById('userNickEl');
+    const balEl = document.getElementById('userBalEl');
+    if (!state.user) {
+      if (ava) ava.textContent = 'Г';
+      if (nickEl) nickEl.textContent = 'Гость';
+      if (balEl) balEl.textContent = 'Войти • 0 NR';
+      return;
+    }
+    const nick = String(state.user.Nickname || 'Пилот').trim();
+    const bal = state.user.Role === 'admin' ? 'ADMIN ∞' : `${fmtNum(state.user.Credits)} NR`;
+    if (ava) ava.textContent = (nick[0] || 'P').toUpperCase();
+    if (nickEl) nickEl.textContent = nick;
+    if (balEl) balEl.textContent = bal;
+  }
+
+  /* === ЛИЧНЫЙ КАБИНЕТ === */
+  function openCabinet() {
+    renderCabinetModal();
+    document.getElementById('cabinetModal').classList.remove('hidden');
+  }
+  function closeCabinet() {
+    document.getElementById('cabinetModal').classList.add('hidden');
+  }
+  function getAchLabel(code) {
+    const map = { ACH_FIRST_FWD: '🔥 Первый заезд FWD', ACH_FIRST_AWD: '⚡ Первый заезд AWD/4WD' };
+    if (map[code]) return map[code];
+    if (String(code).startsWith('CHL_')) {
+      const chCode = String(code).slice(4);
+      const found = (state.challenges || []).find(c => String(c.Code) === chCode);
+      if (found) return '🏆 ' + found.Title;
+    }
+    return '🏅 ' + code;
+  }
+  function renderCabinetModal() {
+    const box = document.getElementById('cabinetBody');
+    if (!box) return;
+    if (!state.user) {
+      box.innerHTML = `
+        <div class="modal-head">
+          <div class="modal-user">
+            <div class="modal-ava">NR</div>
+            <div>
+              <div class="modal-title">Личный кабинет</div>
+              <div class="modal-sub">Войдите, чтобы сохранять рекорды и тюнинг</div>
+            </div>
+          </div>
+          <button type="button" class="modal-close" onclick="closeCabinet()">✕</button>
+        </div>
+        <div class="cab-section">
+          <div class="row">
+            <div><label>Никнейм</label><input id="cabNickInput" placeholder="Никнейм" /></div>
+            <div><label>Пароль (от 6 симв.)</label><input id="cabPinInput" type="password" placeholder="Пароль" /></div>
+          </div>
+          <button type="button" class="btn" onclick="doCabinetLogin()">Войти / Зарегистрироваться</button>
+          <div id="cabAuthMsg" class="shop-meta" style="margin-top:6px;">Для автологина через Telegram откройте приложение по кнопке из бота.</div>
+        </div>`;
+      return;
+    }
+
+    const u = state.user;
+    const isAdmin = u.Role === 'admin';
+    const balTxt = isAdmin ? 'ADMIN ∞' : `${fmtNum(u.Credits)} NR`;
+    const nick = String(u.Nickname || 'Пилот');
+    const contact = u.Contact ? String(u.Contact) : String(u.UserID || '');
+    const myRuns = (state.leaderboard || []).filter(r => String(r.UserID) === String(u.UserID));
+    const bestEt = myRuns.length ? Math.min(...myRuns.map(r => parseLbNum(r.ET_402, 999))) : null;
+    const bestRt = myRuns.length ? Math.min(...myRuns.map(r => parseLbNum(r.RT_ms, 9999))) : null;
+    const bestSpd = myRuns.length ? Math.max(...myRuns.map(r => parseLbNum(r.TrapSpeed, 0))) : null;
+
+    const findUpName = (id, fb) => {
+      const it = (state.upgrades || []).find(x => x.id === String(id));
+      return it ? it.name : fb;
+    };
+    const car = state.currentCar;
+    const carLabel = car ? `${car.Brand} ${car.Model} (${car.Class || 'Stock'})` : '—';
+    const paint = getCarPaint(car ? car.ID : '');
+    const achs = Array.isArray(u.achievements) ? u.achievements : [];
+
+    box.innerHTML = `
+      <div class="modal-head">
+        <div class="modal-user">
+          <div class="modal-ava">${escHtml((nick[0] || 'P').toUpperCase())}</div>
+          <div style="min-width:0;">
+            <div class="modal-title">${escHtml(nick)}</div>
+            <div class="modal-sub">${escHtml(contact)} • ${isAdmin ? 'Администратор' : 'Пилот NR Drag Lab'}</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeCabinet()">✕</button>
+      </div>
+
+      <div class="cab-balance">
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:800;">Баланс пилота</div>
+          <div class="cab-bal-val">${balTxt}</div>
+        </div>
+        <span class="badge ok">Рекордов: ${myRuns.length}</span>
+      </div>
+
+      <div class="cab-grid">
+        <div class="cab-stat"><div class="cab-stat-lbl">Лучший ET</div><div class="cab-stat-val">${bestEt !== null ? bestEt.toFixed(3) + ' с' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Лучший RT</div><div class="cab-stat-val">${bestRt !== null ? (bestRt / 1000).toFixed(3) + ' с' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Макс. скор.</div><div class="cab-stat-val">${bestSpd ? Math.round(bestSpd) + ' км/ч' : '—'}</div></div>
+      </div>
+
+      <div class="cab-section">
+        <div class="cab-sec-title">Текущий сетап</div>
+        <div class="cab-row"><span>Автомобиль</span><strong>${escHtml(carLabel)}</strong></div>
+        <div class="cab-row"><span>Мотор</span><strong>${escHtml(findUpName(u.EngSwap, 'Заводской мотор'))}</strong></div>
+        <div class="cab-row"><span>КПП</span><strong>${escHtml(findUpName(u.TransID, 'Заводская КПП'))}</strong></div>
+        <div class="cab-row"><span>Шины / Диски</span><strong>${escHtml(findUpName(u.TireProfile, 'Сток'))} • ${escHtml(findUpName(u.Wheels, 'OEM'))}</strong></div>
+        <div class="cab-row"><span>Подвеска</span><strong>${escHtml(findUpName(u.Drop, 'Штатная'))}</strong></div>
+        <div class="cab-row"><span>Покраска</span><strong>${escHtml(paint.body.name || 'Сток')} / ${escHtml(paint.rims.name || 'Сток')}</strong></div>
+      </div>
+
+      <div class="cab-section">
+        <div class="cab-sec-title">Достижения (${achs.length})</div>
+        ${achs.length
+          ? `<div class="ach-wrap">${achs.map(c => `<span class="ach-chip">${escHtml(getAchLabel(c))}</span>`).join('')}</div>`
+          : '<div class="shop-meta">Пока нет наград — выполняйте челленджи во вкладке «Топ / Задачи».</div>'}
+      </div>
+
+      <div class="cab-actions">
+        <button type="button" class="btn secondary" style="margin-top:0;padding:10px;font-size:12px;" onclick="closeCabinet(); openPaintBooth();">🎨 В покрасочную</button>
+        <button type="button" class="btn" style="margin-top:0;padding:10px;font-size:12px;" onclick="doLogout()">Выйти из профиля</button>
+      </div>`;
+  }
+
+  async function doCabinetLogin() {
+    const nick = (document.getElementById('cabNickInput').value || '').trim();
+    const pin = (document.getElementById('cabPinInput').value || '').trim();
+    const msg = document.getElementById('cabAuthMsg');
+    if (msg) msg.textContent = 'Вход...';
+    const res = await apiPost({ action: 'login', nickname: nick, pin });
+    if (!res || !res.ok) { if (msg) msg.textContent = (res && res.error) || 'Ошибка входа'; return; }
+    saveAuth(res.user, res.sessionToken);
   }
 
   async function authenticateOnStart() {
@@ -474,8 +710,7 @@
         if (res && res.ok && res.user) {
           saveAuth(res.user, res.sessionToken);
           if (persist) { try { localStorage.setItem('nr_drag_signed_link', searchStr); } catch (e) {} }
-          setMsg('');
-          return true;
+          setMsg(''); return true;
         }
       } catch (e) {}
       return false;
@@ -502,9 +737,7 @@
         const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
         if (res && res.ok && res.user) { saveAuth(res.user, res.sessionToken); setMsg(''); return; }
         setMsg((res && res.error) || 'Автологин Telegram недоступен');
-      } catch (e) {
-        setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e)));
-      }
+      } catch (e) { setMsg('Сеть при входе: ' + (e && e.message ? e.message : String(e))); }
     }
   }
 
@@ -546,11 +779,9 @@
     return t * t * (3 - 2 * t);
   }
   function hslToRgb01(hDeg, s01, l01) {
-    const h = (((hDeg % 360) + 360) % 360) / 360;
-    const s = clamp01(s01), l = clamp01(l01);
+    const h = (((hDeg % 360) + 360) % 360) / 360, s = clamp01(s01), l = clamp01(l01);
     if (s <= 1e-6) return [l, l, l];
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
     const hue2rgb = (t) => {
       let tt = t < 0 ? t + 1 : (t > 1 ? t - 1 : t);
       if (tt < 1 / 6) return p + (q - p) * 6 * tt;
@@ -593,7 +824,6 @@
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(img, 0, 0, w, h);
       const data = ctx.getImageData(0, 0, w, h).data;
-
       let minX = w, maxX = -1, minY = h, maxY = -1;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -604,7 +834,6 @@
         }
       }
       if (maxX <= minX || maxY <= minY) return fallback;
-
       const minSolid = Math.max(4, Math.floor((maxX - minX) * 0.02));
       let tireBottom = maxY;
       for (let y = maxY; y >= minY; y--) {
@@ -612,11 +841,7 @@
         for (let x = minX; x <= maxX; x++) { if (data[(y * w + x) * 4 + 3] > 150) cnt++; }
         if (cnt >= minSolid) { tireBottom = y; break; }
       }
-      return {
-        x0: clamp01(minX / w), y0: clamp01(minY / h),
-        x1: clamp01((maxX + 1) / w), y1: clamp01((maxY + 1) / h),
-        tireY: clamp01((tireBottom + 1) / h)
-      };
+      return { x0: clamp01(minX / w), y0: clamp01(minY / h), x1: clamp01((maxX + 1) / w), y1: clamp01((maxY + 1) / h), tireY: clamp01((tireBottom + 1) / h) };
     } catch (e) { return fallback; }
   }
 
@@ -629,7 +854,6 @@
       for (let x = minX; x <= maxX; x++) { if (data[(y * w + x) * 4 + 3] > 150) cnt++; }
       if (cnt >= minSolid) { tireBottom = y; break; }
     }
-
     const scanY0 = Math.max(minY, tireBottom - Math.max(4, Math.round(bh * 0.09)));
     const findHalfCx = (xStart, xEnd, fallbackRatio) => {
       let lx = xEnd, rx = xStart, cnt = 0;
@@ -643,12 +867,9 @@
       const cx = (lx + rx) * 0.5;
       return Math.abs(cx - fb) > bw * 0.14 ? fb : cx;
     };
-
     const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
     const f2 = (Number(car && car.WheelRearX) || 76) / 100;
-    const rOuter = Math.min(bw * 0.089, bh * 0.30);
-    const rRim = rOuter * 0.72;
-    const baseCy = tireBottom - rOuter * 0.96;
+    const rOuter = Math.min(bw * 0.089, bh * 0.30), rRim = rOuter * 0.72, baseCy = tireBottom - rOuter * 0.96;
 
     const refineWheel = (cx0) => {
       let sumX = 0, sumY = 0, cnt = 0;
@@ -665,20 +886,21 @@
         }
       }
       if (cnt < 14) return { cx: cx0, cy: baseCy, rOuter, rRim };
-      const rcx = Math.max(cx0 - bw * 0.018, Math.min(cx0 + bw * 0.018, sumX / cnt));
-      const rcy = Math.max(baseCy - bh * 0.03, Math.min(baseCy + bh * 0.03, sumY / cnt));
-      return { cx: rcx, cy: rcy, rOuter, rRim };
+      return {
+        cx: Math.max(cx0 - bw * 0.018, Math.min(cx0 + bw * 0.018, sumX / cnt)),
+        cy: Math.max(baseCy - bh * 0.03, Math.min(baseCy + bh * 0.03, sumY / cnt)),
+        rOuter, rRim
+      };
     };
-
-    const cx1 = findHalfCx(minX, Math.floor(minX + bw * 0.45), Math.min(f1, f2));
-    const cx2 = findHalfCx(Math.ceil(minX + bw * 0.55), maxX, Math.max(f1, f2));
-    return [refineWheel(cx1), refineWheel(cx2)];
+    return [
+      refineWheel(findHalfCx(minX, Math.floor(minX + bw * 0.45), Math.min(f1, f2))),
+      refineWheel(findHalfCx(Math.ceil(minX + bw * 0.55), maxX, Math.max(f1, f2)))
+    ];
   }
 
   function buildPaintedCanvas(paintCfg) {
     const img = state.carImg;
     if (!img || !img.naturalWidth || !img.naturalHeight) return null;
-
     const car = state.currentCar || {};
     const paint = normalizePaint(paintCfg);
     const bodyPreset = paint.body, rimPreset = paint.rims;
@@ -689,20 +911,15 @@
     const scale = Math.min(1, 560 / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
     const h = Math.max(1, Math.round(img.naturalHeight * scale));
-
     const off = document.createElement('canvas'); off.width = w; off.height = h;
     const octx = off.getContext('2d', { willReadFrequently: true });
-    octx.clearRect(0, 0, w, h);
-    octx.drawImage(img, 0, 0, w, h);
+    octx.clearRect(0, 0, w, h); octx.drawImage(img, 0, 0, w, h);
 
     let imgData;
     try { imgData = octx.getImageData(0, 0, w, h); }
     catch (e) { ensureReadableSpriteForPaint(); return img; }
 
-    const data = imgData.data;
-    const orig = new Uint8ClampedArray(data);
-    const total = w * h;
-
+    const data = imgData.data, orig = new Uint8ClampedArray(data), total = w * h;
     let minX = w, maxX = 0, minY = h, maxY = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -721,13 +938,11 @@
     const sx0 = Math.floor(minX + bw * 0.10), sx1 = Math.ceil(minX + bw * 0.90);
     const sy0 = Math.floor(minY + bh * 0.16), sy1 = Math.ceil(minY + bh * 0.80);
     let bodyOpaqueCnt = 0;
-
     for (let y = sy0; y <= sy1; y += 2) {
       for (let x = sx0; x <= sx1; x += 2) {
         const idx = (y * w + x) * 4;
         if (orig[idx + 3] < 200) continue;
-        const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
-        const [ph, , pv, chroma] = rgbToHsv(r, g, b);
+        const [ph, , pv, chroma] = rgbToHsv(orig[idx] / 255, orig[idx + 1] / 255, orig[idx + 2] / 255);
         if (pv < 0.12) continue;
         bodyOpaqueCnt++;
         if (chroma > 0.11) hueBins[Math.min(35, Math.floor(ph * 36))] += chroma;
@@ -743,7 +958,6 @@
     const peakHueApprox = (peakBin + 0.5) / 36;
     let sinH = 0, cosH = 0, coloredCnt = 0;
     const coloredVals = [], neutralLums = [];
-
     for (let y = sy0; y <= sy1; y += 2) {
       for (let x = sx0; x <= sx1; x += 2) {
         const idx = (y * w + x) * 4;
@@ -751,44 +965,35 @@
         const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
         const [ph, , pv, chroma] = rgbToHsv(r, g, b);
         if (pv < 0.12) continue;
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         if (x >= minX + bw * 0.30 && x <= minX + bw * 0.70 && y >= minY + bh * 0.45 && y <= minY + bh * 0.70) {
-          neutralLums.push(lum);
+          neutralLums.push(0.299 * r + 0.587 * g + 0.114 * b);
         }
         if (chroma > 0.10 && hueDist(ph, peakHueApprox) < 0.10) {
           sinH += Math.sin(ph * Math.PI * 2) * chroma;
           cosH += Math.cos(ph * Math.PI * 2) * chroma;
-          coloredVals.push(pv);
-          coloredCnt++;
+          coloredVals.push(pv); coloredCnt++;
         }
       }
     }
 
-    const coloredRatio = bodyOpaqueCnt ? (coloredCnt / bodyOpaqueCnt) : 0;
-    const isColoredStock = coloredRatio > 0.16 && coloredCnt > 40;
+    const isColoredStock = (bodyOpaqueCnt ? (coloredCnt / bodyOpaqueCnt) : 0) > 0.16 && coloredCnt > 40;
     const bodyH = ((Math.atan2(sinH, cosH) / (Math.PI * 2)) + 1) % 1;
-
-    coloredVals.sort((a, b) => a - b);
-    neutralLums.sort((a, b) => a - b);
+    coloredVals.sort((a, b) => a - b); neutralLums.sort((a, b) => a - b);
     const bodyV = coloredVals.length ? coloredVals[Math.floor(coloredVals.length * 0.65)] : 0.72;
     const bodyL = neutralLums.length ? neutralLums[Math.floor(neutralLums.length * 0.65)] : 0.72;
 
     if (needBody) {
-      const pHue = Number(bodyPreset.hue) || 0;
-      const pSat = Number(bodyPreset.sat) || 0;
-      const pBright = Number(bodyPreset.bright) || 90;
+      const pHue = Number(bodyPreset.hue) || 0, pSat = Number(bodyPreset.sat) || 0, pBright = Number(bodyPreset.bright) || 90;
       const isNeutralTarget = bodyPreset.mode === 'neutral' || pSat < 8;
       const [tr, tg, tb] = (bodyPreset.mode === 'tint' && bodyPreset.hex && bodyPreset.hex !== 'stock')
-        ? hexToRgb01(bodyPreset.hex)
-        : hslToRgb01(pHue, pSat / 100, 0.48);
+        ? hexToRgb01(bodyPreset.hex) : hslToRgb01(pHue, pSat / 100, 0.48);
       const bScale = Math.max(0.24, Math.min(1.38, pBright / 90));
 
       const applyBodyColor = (idx, r, g, b, rel, mask) => {
         let nr = r, ng = g, nb = b;
         if (isNeutralTarget) {
           if (pBright < 48) {
-            const darkScale = 0.14 + (Math.max(10, pBright) / 48) * 0.26;
-            const base = Math.pow(Math.min(1.22, rel), 2.05) * darkScale;
+            const base = Math.pow(Math.min(1.22, rel), 2.05) * (0.14 + (Math.max(10, pBright) / 48) * 0.26);
             const spec = smoothstep(1.04, 1.32, rel) * 0.44;
             nr = base + spec; ng = base + spec; nb = base * 1.06 + spec;
           } else {
@@ -812,24 +1017,19 @@
         for (let y = minY; y <= maxY; y++) {
           const ny = (y - minY) / bh;
           for (let x = minX; x <= maxX; x++) {
-            const idx = (y * w + x) * 4;
-            const a = orig[idx + 3];
+            const idx = (y * w + x) * 4, a = orig[idx + 3];
             if (a < 25) continue;
             if (Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rRim * 1.02) continue;
             if (Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rRim * 1.02) continue;
-
             const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
             const [ph, ps, pv, chroma] = rgbToHsv(r, g, b);
             if (pv < 0.08) continue;
-
             const hueKeep = 1 - smoothstep(0.085, 0.19, hueDist(ph, bodyH));
             if (hueKeep <= 0.01) continue;
-
             let mask = hueKeep * smoothstep(0.042, 0.13, chroma) * smoothstep(0.08, 0.24, ps) * smoothstep(0.09, 0.20, pv);
             if (ny > 0.88 && pv < 0.25) mask *= 1 - smoothstep(0.88, 0.96, ny);
             if (a < 180 && pv < 0.28) mask *= smoothstep(80, 180, a);
             if (mask <= 0.01) continue;
-
             applyBodyColor(idx, r, g, b, pv / Math.max(0.28, bodyV), mask);
           }
         }
@@ -840,9 +1040,7 @@
         const glassX0 = isLongGlass ? 0.08 : (isPickup ? 0.32 : 0.16);
         const glassX1 = isLongGlass ? 0.80 : (isPickup ? 0.76 : 0.78);
         const glassY0 = 0.07, glassY1 = isLongGlass ? 0.46 : 0.44;
-
-        const lumArr = new Float32Array(total);
-        const open = new Uint8Array(total);
+        const lumArr = new Float32Array(total), open = new Uint8Array(total);
         const barrierLum = bodyL > 0.38 ? Math.max(0.20, Math.min(0.29, bodyL * 0.40)) : 0.09;
 
         for (let y = minY; y <= maxY; y++) {
@@ -860,8 +1058,7 @@
               if (ny > 0.88 && lum < bodyL * 0.48) continue;
               open[p] = 1;
             } else {
-              const inWheelZone = ny > 0.50 && (nx < 0.38 || nx > 0.62);
-              if (inWheelZone && lum > Math.max(0.36, bodyL * 1.65)) continue;
+              if (ny > 0.50 && (nx < 0.38 || nx > 0.62) && lum > Math.max(0.36, bodyL * 1.65)) continue;
               if (lum > 0.07) open[p] = 1;
             }
           }
@@ -891,14 +1088,10 @@
               compMeta.push({ area, cMinX, cMaxX, cMinY, cMaxY });
             }
           }
-
           let mainLbl = 0, mainArea = 0;
-          for (let l = 1; l < compMeta.length; l++) {
-            if (compMeta[l].area > mainArea) { mainArea = compMeta[l].area; mainLbl = l; }
-          }
+          for (let l = 1; l < compMeta.length; l++) if (compMeta[l].area > mainArea) { mainArea = compMeta[l].area; mainLbl = l; }
           const keepComp = new Uint8Array(compMeta.length);
           if (mainLbl > 0) keepComp[mainLbl] = 1;
-
           for (let l = 1; l < compMeta.length; l++) {
             if (l === mainLbl) continue;
             const m = compMeta[l];
@@ -910,33 +1103,22 @@
             if (topNy >= glassY0 - 0.02 && botNy <= glassY1 + 0.04 && leftNx >= glassX0 - 0.02 && rightNx <= glassX1 + 0.02) continue;
             keepComp[l] = 1;
           }
-
-          for (let y = minY; y <= maxY; y++) {
-            for (let x = minX; x <= maxX; x++) {
-              const p = y * w + x;
-              if (labels[p] && keepComp[labels[p]]) bodyBin[p] = 1;
-            }
+          for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+            const p = y * w + x; if (labels[p] && keepComp[labels[p]]) bodyBin[p] = 1;
           }
-
           const edgeMinLum = Math.max(0.14, barrierLum * 0.68);
           for (let pass = 0; pass < 2; pass++) {
             const nextBin = bodyBin.slice();
-            for (let y = minY + 1; y < maxY; y++) {
-              for (let x = minX + 1; x < maxX; x++) {
-                const p = y * w + x;
-                if (bodyBin[p] || orig[p * 4 + 3] < 45 || lumArr[p] < edgeMinLum) continue;
-                if (bodyBin[p - 1] || bodyBin[p + 1] || bodyBin[p - w] || bodyBin[p + w]) nextBin[p] = 1;
-              }
+            for (let y = minY + 1; y < maxY; y++) for (let x = minX + 1; x < maxX; x++) {
+              const p = y * w + x;
+              if (bodyBin[p] || orig[p * 4 + 3] < 45 || lumArr[p] < edgeMinLum) continue;
+              if (bodyBin[p - 1] || bodyBin[p + 1] || bodyBin[p - w] || bodyBin[p + w]) nextBin[p] = 1;
             }
             bodyBin.set(nextBin);
           }
-        } else {
-          bodyBin.set(open);
-        }
+        } else bodyBin.set(open);
 
-        const darkCutLo = bodyL > 0.45 ? 0.14 : 0.06;
-        const darkCutHi = bodyL > 0.45 ? 0.30 : 0.18;
-
+        const darkCutLo = bodyL > 0.45 ? 0.14 : 0.06, darkCutHi = bodyL > 0.45 ? 0.30 : 0.18;
         for (let y = minY; y <= maxY; y++) {
           const ny = (y - minY) / bh;
           for (let x = minX; x <= maxX; x++) {
@@ -944,28 +1126,21 @@
             if (!bodyBin[p]) continue;
             const idx = p * 4, a = orig[idx + 3];
             if (a < 25) continue;
-
             const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
             const lum = lumArr[p], nx = (x - minX) / bw;
-
             let mask = smoothstep(darkCutLo, darkCutHi, lum);
             if (mask <= 0.01) continue;
             if (ny > 0.85) mask *= 1 - smoothstep(0.85, 0.94, ny) * (1 - smoothstep(0.30, 0.54, lum));
             if (a < 185 && lum < 0.32) mask *= smoothstep(85, 185, a);
-
             const inGlassX = smoothstep(glassX0 - 0.02, glassX0 + 0.02, nx) * (1 - smoothstep(glassX1 - 0.02, glassX1 + 0.02, nx));
             const inGlassY = smoothstep(glassY0 - 0.02, glassY0 + 0.02, ny) * (1 - smoothstep(glassY1 - 0.03, glassY1 + 0.03, ny));
             const glassZone = inGlassX * inGlassY;
             if (glassZone > 0.01) {
-              mask *= bodyL > 0.38
-                ? ((1 - glassZone) + glassZone * smoothstep(bodyL * 0.64, bodyL * 0.84, lum))
-                : (1 - glassZone * 0.88);
+              mask *= bodyL > 0.38 ? ((1 - glassZone) + glassZone * smoothstep(bodyL * 0.64, bodyL * 0.84, lum)) : (1 - glassZone * 0.88);
             }
-
             const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
             if (redLead > 0.12) mask *= 1 - smoothstep(0.12, 0.24, redLead);
             else if (amberLead > 0.16 && r > g) mask *= 1 - smoothstep(0.16, 0.28, amberLead);
-
             if (mask <= 0.01) continue;
             applyBodyColor(idx, r, g, b, lum / Math.max(0.30, bodyL), mask);
           }
@@ -979,14 +1154,12 @@
         const wl = wheels[wi];
         const rx0 = Math.max(minX, Math.floor(wl.cx - wl.rRim)), rx1 = Math.min(maxX, Math.ceil(wl.cx + wl.rRim));
         const ry0 = Math.max(minY, Math.floor(wl.cy - wl.rRim)), ry1 = Math.min(maxY, Math.ceil(wl.cy + wl.rRim));
-        for (let y = ry0; y <= ry1; y += 2) {
-          for (let x = rx0; x <= rx1; x += 2) {
-            if (Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim * 0.96) continue;
-            const idx = (y * w + x) * 4;
-            if (orig[idx + 3] < 160) continue;
-            const [, , pv, chroma] = rgbToHsv(orig[idx] / 255, orig[idx + 1] / 255, orig[idx + 2] / 255);
-            if (pv > 0.14 && chroma < 0.14) rimVals.push(pv);
-          }
+        for (let y = ry0; y <= ry1; y += 2) for (let x = rx0; x <= rx1; x += 2) {
+          if (Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim * 0.96) continue;
+          const idx = (y * w + x) * 4;
+          if (orig[idx + 3] < 160) continue;
+          const [, , pv, chroma] = rgbToHsv(orig[idx] / 255, orig[idx + 1] / 255, orig[idx + 2] / 255);
+          if (pv > 0.14 && chroma < 0.14) rimVals.push(pv);
         }
       }
       rimVals.sort((a, b) => a - b);
@@ -997,51 +1170,44 @@
         const wl = wheels[wi], rad = wl.rRim;
         const rx0 = Math.max(minX, Math.floor(wl.cx - rad * 1.06)), rx1 = Math.min(maxX, Math.ceil(wl.cx + rad * 1.06));
         const ry0 = Math.max(minY, Math.floor(wl.cy - rad * 1.06)), ry1 = Math.min(maxY, Math.ceil(wl.cy + rad * 1.06));
-        for (let y = ry0; y <= ry1; y++) {
-          for (let x = rx0; x <= rx1; x++) {
-            const dist = Math.hypot(x - wl.cx, y - wl.cy);
-            if (dist > rad * 1.05) continue;
-            const idx = (y * w + x) * 4;
-            if (orig[idx + 3] < 100) continue;
+        for (let y = ry0; y <= ry1; y++) for (let x = rx0; x <= rx1; x++) {
+          const dist = Math.hypot(x - wl.cx, y - wl.cy);
+          if (dist > rad * 1.05) continue;
+          const idx = (y * w + x) * 4;
+          if (orig[idx + 3] < 100) continue;
+          const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
+          const [ph, , pv, chroma] = rgbToHsv(r, g, b);
+          let mask = (1 - smoothstep(rad * 0.88, rad * 1.04, dist)) * smoothstep(0.11, 0.24, pv);
+          if (mask <= 0.01) continue;
+          const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
+          if (redLead > 0.09) mask *= 1 - smoothstep(0.09, 0.18, redLead);
+          else if (amberLead > 0.14 && r > g) mask *= 1 - smoothstep(0.14, 0.24, amberLead);
+          if (isColoredStock && chroma > 0.12 && hueDist(ph, bodyH) < 0.11) continue;
+          if (mask <= 0.01) continue;
 
-            const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
-            const [ph, , pv, chroma] = rgbToHsv(r, g, b);
-            let mask = (1 - smoothstep(rad * 0.88, rad * 1.04, dist)) * smoothstep(0.11, 0.24, pv);
-            if (mask <= 0.01) continue;
-
-            const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
-            if (redLead > 0.09) mask *= 1 - smoothstep(0.09, 0.18, redLead);
-            else if (amberLead > 0.14 && r > g) mask *= 1 - smoothstep(0.14, 0.24, amberLead);
-            if (isColoredStock && chroma > 0.12 && hueDist(ph, bodyH) < 0.11) continue;
-            if (mask <= 0.01) continue;
-
-            const rel = pv / Math.max(0.24, rimBaseV);
-            let nr = r, ng = g, nb = b;
-            if (rimPreset.mode === 'dark') {
-              const base = Math.pow(Math.min(1.25, rel), 1.85) * 0.22;
-              const spec = smoothstep(0.95, 1.35, rel) * 0.35;
-              nr = base + spec; ng = base + spec; nb = base * 1.05 + spec;
-            } else if (rimPreset.mode === 'neutral') {
-              const base = clamp01(Math.pow(Math.min(1.25, rel), 1.25) * 0.45);
-              const spec = smoothstep(1.0, 1.35, rel) * 0.28;
-              nr = base + spec; ng = base + spec; nb = clamp01(base * 1.04 + spec);
-            } else if (rimPreset.mode === 'bright') {
-              const base = clamp01(0.18 + Math.pow(Math.min(1.3, rel), 0.85) * 0.72);
-              nr = base; ng = base; nb = clamp01(base * 1.02);
-            } else if (rimPreset.mode === 'white') {
-              const base = clamp01(0.28 + Math.pow(Math.min(1.3, rel), 0.72) * 0.68);
-              nr = base; ng = base; nb = base;
-            } else {
-              const shade = Math.pow(Math.min(1.22, rel), 1.10) * 0.98;
-              const spec = smoothstep(1.02, 1.35, rel) * 0.36;
-              nr = clamp01(rr * shade) + (1 - clamp01(rr * shade)) * spec;
-              ng = clamp01(rg * shade) + (1 - clamp01(rg * shade)) * spec;
-              nb = clamp01(rb * shade) + (1 - clamp01(rb * shade)) * spec;
-            }
-            data[idx]     = Math.round(clamp01(r * (1 - mask) + nr * mask) * 255);
-            data[idx + 1] = Math.round(clamp01(g * (1 - mask) + ng * mask) * 255);
-            data[idx + 2] = Math.round(clamp01(b * (1 - mask) + nb * mask) * 255);
+          const rel = pv / Math.max(0.24, rimBaseV);
+          let nr = r, ng = g, nb = b;
+          if (rimPreset.mode === 'dark') {
+            const base = Math.pow(Math.min(1.25, rel), 1.85) * 0.22, spec = smoothstep(0.95, 1.35, rel) * 0.35;
+            nr = base + spec; ng = base + spec; nb = base * 1.05 + spec;
+          } else if (rimPreset.mode === 'neutral') {
+            const base = clamp01(Math.pow(Math.min(1.25, rel), 1.25) * 0.45), spec = smoothstep(1.0, 1.35, rel) * 0.28;
+            nr = base + spec; ng = base + spec; nb = clamp01(base * 1.04 + spec);
+          } else if (rimPreset.mode === 'bright') {
+            const base = clamp01(0.18 + Math.pow(Math.min(1.3, rel), 0.85) * 0.72);
+            nr = base; ng = base; nb = clamp01(base * 1.02);
+          } else if (rimPreset.mode === 'white') {
+            const base = clamp01(0.28 + Math.pow(Math.min(1.3, rel), 0.72) * 0.68);
+            nr = base; ng = base; nb = base;
+          } else {
+            const shade = Math.pow(Math.min(1.22, rel), 1.10) * 0.98, spec = smoothstep(1.02, 1.35, rel) * 0.36;
+            nr = clamp01(rr * shade) + (1 - clamp01(rr * shade)) * spec;
+            ng = clamp01(rg * shade) + (1 - clamp01(rg * shade)) * spec;
+            nb = clamp01(rb * shade) + (1 - clamp01(rb * shade)) * spec;
           }
+          data[idx]     = Math.round(clamp01(r * (1 - mask) + nr * mask) * 255);
+          data[idx + 1] = Math.round(clamp01(g * (1 - mask) + ng * mask) * 255);
+          data[idx + 2] = Math.round(clamp01(b * (1 - mask) + nb * mask) * 255);
         }
       }
     }
@@ -1053,11 +1219,8 @@
   function refreshAppliedSprite() {
     const carId = state.currentCar ? state.currentCar.ID : '';
     state.paintedImg = buildPaintedCanvas(getCarPaint(carId));
-    state.previewPaintedImg = (state.shopCat === 'paint' && state.paintDraft)
-      ? buildPaintedCanvas(state.paintDraft)
-      : state.paintedImg;
-    renderStage();
-    drawStrip();
+    state.previewPaintedImg = (state.shopCat === 'paint' && state.paintDraft) ? buildPaintedCanvas(state.paintDraft) : state.paintedImg;
+    renderStage(); drawStrip();
   }
 
   function refreshPreviewSprite() {
@@ -1078,10 +1241,8 @@
       if (res && res.ok && res.dataUrl) {
         const img = await loadImageUrl(res.dataUrl, 8000, false);
         if (reqId !== state.spriteReqId) return;
-        state.imgCache[rawUrl] = res.dataUrl;
-        state.carImg = img;
-        state.spriteMetrics = computeSpriteMetrics(img);
-        refreshAppliedSprite();
+        state.imgCache[rawUrl] = res.dataUrl; state.carImg = img;
+        state.spriteMetrics = computeSpriteMetrics(img); refreshAppliedSprite();
       }
     } catch (e) {}
   }
@@ -1092,129 +1253,88 @@
         style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="selectDraftBody('${p.id}')"></button>`
     ).join('');
   }
-
   function renderRimPaletteHtml(activeId) {
     return RIM_PRESETS.map(p =>
       `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${activeId === p.id ? 'active' : ''}"
         style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="selectDraftRims('${p.id}')"></button>`
     ).join('');
   }
-
   function renderGaragePaintSummary() {
     const el = document.getElementById('garagePaintInfo');
     if (!el) return;
     const paint = getCarPaint(state.currentCar ? state.currentCar.ID : '');
-    el.innerHTML = `Кузов: <strong>${paint.body.name || 'Сток'}</strong> • Диски: <strong>${paint.rims.name || 'Сток'}</strong>`;
+    el.innerHTML = `Кузов: <strong>${escHtml(paint.body.name || 'Сток')}</strong> • Диски: <strong>${escHtml(paint.rims.name || 'Сток')}</strong>`;
   }
 
   function selectDraftBody(id) {
     if (!state.currentCar) return;
     if (!state.paintDraft) state.paintDraft = getCarPaint(state.currentCar.ID);
     state.paintDraft.body = Object.assign({}, BODY_PRESETS.find(x => x.id === id) || BODY_PRESETS[0]);
-    syncPaintBoothUi(false);
-    refreshPreviewSprite();
+    syncPaintBoothUi(false); refreshPreviewSprite();
   }
-
   function selectDraftRims(id) {
     if (!state.currentCar) return;
     if (!state.paintDraft) state.paintDraft = getCarPaint(state.currentCar.ID);
     state.paintDraft.rims = Object.assign({}, RIM_PRESETS.find(x => x.id === id) || RIM_PRESETS[0]);
-    syncPaintBoothUi(true);
-    refreshPreviewSprite();
+    syncPaintBoothUi(true); refreshPreviewSprite();
   }
-
   function onPaintSliderInput() {
     if (!state.currentCar) return;
     if (!state.paintDraft) state.paintDraft = getCarPaint(state.currentCar.ID);
-    const hueEl = document.getElementById('paintHue');
-    const satEl = document.getElementById('paintSat');
-    const briEl = document.getElementById('paintBri');
+    const hueEl = document.getElementById('paintHue'), satEl = document.getElementById('paintSat'), briEl = document.getElementById('paintBri');
     if (!hueEl || !satEl || !briEl) return;
-
     const hue = Number(hueEl.value) || 0, sat = Number(satEl.value) || 0, bright = Number(briEl.value) || 90;
     const isNeutral = sat < 8;
-    const [r, g, b] = isNeutral
-      ? [clamp01(bright / 128), clamp01(bright / 128), clamp01(bright / 128)]
-      : hslToRgb01(hue, sat / 100, clamp01(0.48 * (bright / 95)));
+    const [r, g, b] = isNeutral ? [clamp01(bright / 128), clamp01(bright / 128), clamp01(bright / 128)] : hslToRgb01(hue, sat / 100, clamp01(0.48 * (bright / 95)));
     const hex = rgb01ToHex(r, g, b);
-
-    state.paintDraft.body = {
-      id: 'custom', name: 'Кастом ' + hex.toUpperCase(), hex,
-      mode: isNeutral ? 'neutral' : 'custom', hue, sat, bright
-    };
-    syncPaintBoothUi(true);
-    refreshPreviewSprite();
+    state.paintDraft.body = { id: 'custom', name: 'Кастом ' + hex.toUpperCase(), hex, mode: isNeutral ? 'neutral' : 'custom', hue, sat, bright };
+    syncPaintBoothUi(true); refreshPreviewSprite();
   }
-
   function cancelPaintDraft() {
     if (!state.currentCar) return;
     state.paintDraft = getCarPaint(state.currentCar.ID);
-    syncPaintBoothUi(false);
-    refreshPreviewSprite();
+    syncPaintBoothUi(false); refreshPreviewSprite();
     const msgEl = document.getElementById('paintSaveMsg');
     if (msgEl) msgEl.textContent = 'Примерка сброшена к текущему цвету авто.';
   }
-
   async function buyPaintDraft() {
     if (!state.currentCar) return;
     const info = getDraftCostInfo();
     if (!info.hasChanges) return;
-    if (!state.user || !state.sessionToken) { alert('Войдите в профиль, чтобы оплатить покраску'); return; }
-
-    const msgEl = document.getElementById('paintSaveMsg');
-    const buyBtn = document.getElementById('paintBuyBtn');
+    if (!state.user || !state.sessionToken) { openCabinet(); return; }
+    const msgEl = document.getElementById('paintSaveMsg'), buyBtn = document.getElementById('paintBuyBtn');
     if (buyBtn) buyBtn.disabled = true;
     if (msgEl) msgEl.textContent = 'Применяем покраску...';
-
     try {
       const res = await apiPost({
         action: 'saveCarPaint', userId: state.user.UserID, sessionToken: state.sessionToken,
         carId: state.currentCar.ID, paintJson: JSON.stringify(info.draft)
       });
-      if (!res || !res.ok) {
-        if (msgEl) msgEl.textContent = (res && res.error) || 'Не удалось оплатить покраску';
-        syncPaintBoothUi(true);
-        return;
-      }
+      if (!res || !res.ok) { if (msgEl) msgEl.textContent = (res && res.error) || 'Не удалось оплатить покраску'; syncPaintBoothUi(true); return; }
       if (res.credits !== undefined) state.user.Credits = res.credits;
       state.user.CarID = state.currentCar.ID;
       state.user.Color = JSON.stringify(info.draft);
       state.paintMap[String(state.currentCar.ID)] = normalizePaint(info.draft);
       try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
-
       state.paintDraft = getCarPaint(state.currentCar.ID);
       saveAuth(state.user, state.sessionToken);
-
       const paid = Number(res.cost || 0);
       if (msgEl) msgEl.textContent = paid > 0 ? `Покраска выполнена! Списано ${paid} NR ✓` : 'Цвет применён ✓';
       syncPaintBoothUi(false);
-    } catch (e) {
-      if (msgEl) msgEl.textContent = 'Ошибка сети: ' + (e && e.message ? e.message : String(e));
-      syncPaintBoothUi(true);
-    }
+    } catch (e) { if (msgEl) msgEl.textContent = 'Ошибка сети: ' + (e && e.message ? e.message : String(e)); syncPaintBoothUi(true); }
   }
-
   function syncPaintBoothUi(keepSliders) {
     if (!state.currentCar) return;
-    const info = getDraftCostInfo();
-    const { body, rims } = info.draft;
-    const bodyNameEl = document.getElementById('paintCurName');
-    const rimNameEl = document.getElementById('rimCurName');
-    const palEl = document.getElementById('shopPaintPalette');
-    const rimPalEl = document.getElementById('shopRimPalette');
-    const hueEl = document.getElementById('paintHue');
-    const satEl = document.getElementById('paintSat');
-    const briEl = document.getElementById('paintBri');
-    const hueVal = document.getElementById('paintHueVal');
-    const satVal = document.getElementById('paintSatVal');
-    const briVal = document.getElementById('paintBriVal');
+    const info = getDraftCostInfo(), { body, rims } = info.draft;
+    const bodyNameEl = document.getElementById('paintCurName'), rimNameEl = document.getElementById('rimCurName');
+    const palEl = document.getElementById('shopPaintPalette'), rimPalEl = document.getElementById('shopRimPalette');
+    const hueEl = document.getElementById('paintHue'), satEl = document.getElementById('paintSat'), briEl = document.getElementById('paintBri');
+    const hueVal = document.getElementById('paintHueVal'), satVal = document.getElementById('paintSatVal'), briVal = document.getElementById('paintBriVal');
     const buyBtn = document.getElementById('paintBuyBtn');
-
     if (bodyNameEl) bodyNameEl.textContent = body.name || 'Сток';
     if (rimNameEl) rimNameEl.textContent = rims.name || 'Сток';
     if (palEl) palEl.innerHTML = renderBodyPaletteHtml(body.id);
     if (rimPalEl) rimPalEl.innerHTML = renderRimPaletteHtml(rims.id);
-
     if (!keepSliders) {
       if (hueEl) hueEl.value = body.hue != null ? body.hue : 0;
       if (satEl) satEl.value = body.sat != null ? body.sat : 0;
@@ -1223,7 +1343,6 @@
     if (hueVal && hueEl) hueVal.textContent = `${hueEl.value}°`;
     if (satVal && satEl) satVal.textContent = `${satEl.value}%`;
     if (briVal && briEl) briVal.textContent = `${briEl.value}%`;
-
     if (buyBtn) {
       if (!info.hasChanges) { buyBtn.disabled = true; buyBtn.textContent = 'Уже установлено'; }
       else if (info.isAdmin) { buyBtn.disabled = false; buyBtn.textContent = 'Покрасить (FREE ADMIN)'; }
@@ -1241,7 +1360,6 @@
     if (/^Corvette/i.test(m)) return 'Corvette';
     return m;
   }
-
   function buildCarTree(cars) {
     const tree = {};
     cars.forEach(c => {
@@ -1251,50 +1369,39 @@
     });
     return tree;
   }
-
   function setSelect(el, opts, pref) {
-    el.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+    el.innerHTML = opts.map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join('');
     const vals = opts.map(o => String(o.value));
     el.value = vals.includes(String(pref)) ? String(pref) : (vals[0] || '');
   }
-
   function populateSelectors(prefId) {
     state.carTree = buildCarTree(state.cars);
     const car = state.cars.find(c => String(c.ID) === String(prefId)) || state.cars[0];
     if (!car) return;
-    const brands = Object.keys(state.carTree).sort();
-    setSelect(document.getElementById('carBrandSelect'), brands.map(x => ({ value:x, label:x })), car.Brand);
+    setSelect(document.getElementById('carBrandSelect'), Object.keys(state.carTree).sort().map(x => ({ value:x, label:x })), car.Brand);
     onBrandChange(car);
   }
-
   function onBrandChange(prefCar) {
     const b = document.getElementById('carBrandSelect').value;
-    const fams = Object.keys(state.carTree[b] || {}).sort();
-    setSelect(document.getElementById('carFamilySelect'), fams.map(x => ({ value:x, label:x })), prefCar && getCarFamily(prefCar));
+    setSelect(document.getElementById('carFamilySelect'), Object.keys(state.carTree[b] || {}).sort().map(x => ({ value:x, label:x })), prefCar && getCarFamily(prefCar));
     onFamilyChange(prefCar);
   }
-
   function onFamilyChange(prefCar) {
     const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value;
-    const gens = Object.keys((state.carTree[b] && state.carTree[b][f]) || {});
-    setSelect(document.getElementById('carGenSelect'), gens.map(x => ({ value:x, label:x })), prefCar && prefCar.Generation);
+    setSelect(document.getElementById('carGenSelect'), Object.keys((state.carTree[b] && state.carTree[b][f]) || {}).map(x => ({ value:x, label:x })), prefCar && prefCar.Generation);
     onGenChange(prefCar);
   }
-
   function onGenChange(prefCar) {
     const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value, g = document.getElementById('carGenSelect').value;
-    const engs = Object.keys(((state.carTree[b] || {})[f] || {})[g] || {});
-    setSelect(document.getElementById('carEngineSelect'), engs.map(x => ({ value:x, label:x })), prefCar && `${prefCar.BaseEngine} (${prefCar.BaseHP} л.с.)`);
+    setSelect(document.getElementById('carEngineSelect'), Object.keys(((state.carTree[b] || {})[f] || {})[g] || {}).map(x => ({ value:x, label:x })), prefCar && `${prefCar.BaseEngine} (${prefCar.BaseHP} л.с.)`);
     onEngineChange(prefCar);
   }
-
   function onEngineChange(prefCar) {
     const b = document.getElementById('carBrandSelect').value, f = document.getElementById('carFamilySelect').value, g = document.getElementById('carGenSelect').value, e = document.getElementById('carEngineSelect').value;
     const list = (((state.carTree[b] || {})[f] || {})[g] || {})[e] || [];
     setSelect(document.getElementById('carTransSelect'), list.map(c => ({ value:c.ID, label:`${c.BaseTrans} (${c.Years || ''})` })), prefCar && prefCar.ID);
     onTransChange();
   }
-
   function onTransChange() {
     const car = state.cars.find(c => String(c.ID) === String(document.getElementById('carTransSelect').value));
     if (!car) return;
@@ -1307,20 +1414,15 @@
     document.getElementById('carMeta').value = `${car.BaseHP || '—'} л.с. • ${car.BaseWeightKg || '—'} кг`;
     renderGaragePaintSummary(); loadSprite(car); renderShop(); drawStrip();
   }
-
   function onDriveChange() { state.selectedDrive = document.getElementById('carDriveSelect').value; renderShop(); }
 
   function loadImageUrl(url, ms = 7000, useCors = false) {
     return new Promise((resolve, reject) => {
-      const img = new Image();
-      let done = false;
+      const img = new Image(); let done = false;
       const timer = setTimeout(() => { if (!done) { done = true; reject(new Error('таймаут')); } }, ms);
       if (useCors) img.crossOrigin = 'anonymous';
       img.referrerPolicy = 'no-referrer';
-      img.onload = () => {
-        if (done) return; done = true; clearTimeout(timer);
-        if (img.naturalWidth > 0) resolve(img); else reject(new Error('пустой файл'));
-      };
+      img.onload = () => { if (!done) { done = true; clearTimeout(timer); if (img.naturalWidth > 0) resolve(img); else reject(new Error('пустой файл')); } };
       img.onerror = () => { if (!done) { done = true; clearTimeout(timer); reject(new Error('не загрузился')); } };
       img.src = url;
     });
@@ -1332,7 +1434,6 @@
     const stage = document.getElementById('carStage');
     const rawUrl = String(car.PhotoURL || '').trim();
     if (!rawUrl) { stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>'; renderStage(); return; }
-
     stage.innerHTML = '<div class="no-sprite">Загрузка спрайта...</div>';
 
     const finishWithImg = (img, cacheVal) => {
@@ -1346,11 +1447,8 @@
 
     const cached = state.imgCache[rawUrl];
     if (cached) {
-      try {
-        const isData = String(cached).startsWith('data:');
-        const img = await loadImageUrl(cached, 5000, !isData);
-        finishWithImg(img, null); return;
-      } catch (e) { delete state.imgCache[rawUrl]; }
+      try { const img = await loadImageUrl(cached, 5000, !String(cached).startsWith('data:')); finishWithImg(img, null); return; }
+      catch (e) { delete state.imgCache[rawUrl]; }
     }
 
     const m = rawUrl.match(/[?&]id=([^&]+)/) || rawUrl.match(/\/d\/([^/?]+)/);
@@ -1366,31 +1464,23 @@
       try { const img = await loadImageUrl(directCandidates[i], 5500, true); finishWithImg(img, directCandidates[i]); return; }
       catch (e) { lastErr = e && e.message ? e.message : String(e); }
     }
-
     try {
       const res = await apiPost({ action: 'getCarImage', photoUrl: rawUrl }, 20000);
       if (reqId !== state.spriteReqId) return;
-      if (res && res.ok && res.dataUrl) {
-        const img = await loadImageUrl(res.dataUrl, 8000, false);
-        finishWithImg(img, res.dataUrl); return;
-      }
+      if (res && res.ok && res.dataUrl) { const img = await loadImageUrl(res.dataUrl, 8000, false); finishWithImg(img, res.dataUrl); return; }
       lastErr = (res && res.error) || 'ошибка API';
     } catch (e) { lastErr = e && e.message ? e.message : String(e); }
-
     for (let i = 0; i < directCandidates.length; i++) {
       try { const img = await loadImageUrl(directCandidates[i], 6000, false); finishWithImg(img, null); return; }
       catch (e) { lastErr = e && e.message ? e.message : String(e); }
     }
-
-    if (reqId === state.spriteReqId) stage.innerHTML = `<div class="no-sprite">Спрайт недоступен (${lastErr})</div>`;
+    if (reqId === state.spriteReqId) stage.innerHTML = `<div class="no-sprite">Спрайт недоступен (${escHtml(lastErr)})</div>`;
   }
 
   function drawSpriteToCanvas(canvasEl, heightPx, maxSpriteH, customSprite) {
     if (!canvasEl) return;
-    const ctx = canvasEl.getContext('2d');
-    const cw = canvasEl.clientWidth || 460;
-    canvasEl.width = cw; canvasEl.height = heightPx;
-    ctx.clearRect(0, 0, cw, heightPx);
+    const ctx = canvasEl.getContext('2d'), cw = canvasEl.clientWidth || 460;
+    canvasEl.width = cw; canvasEl.height = heightPx; ctx.clearRect(0, 0, cw, heightPx);
     const sprite = customSprite || state.paintedImg || state.carImg;
     if (!sprite) {
       ctx.fillStyle = '#8d95a5'; ctx.font = '600 13px -apple-system, sans-serif'; ctx.textAlign = 'center';
@@ -1399,19 +1489,14 @@
     }
     const sw = sprite.naturalWidth || sprite.width, sh = sprite.naturalHeight || sprite.height;
     if (!sw || !sh) return;
-
     const m = state.spriteMetrics || { x0: 0, y0: 0, x1: 1, y1: 1, tireY: 1 };
-    const sx = m.x0 * sw, sy = m.y0 * sh;
-    const cropW = Math.max(1, (m.x1 - m.x0) * sw), cropH = Math.max(1, (m.y1 - m.y0) * sh);
-    const s = Math.min((cw * 0.84) / cropW, maxSpriteH / cropH);
-    const dw = cropW * s, dh = cropH * s;
+    const sx = m.x0 * sw, sy = m.y0 * sh, cropW = Math.max(1, (m.x1 - m.x0) * sw), cropH = Math.max(1, (m.y1 - m.y0) * sh);
+    const s = Math.min((cw * 0.84) / cropW, maxSpriteH / cropH), dw = cropW * s, dh = cropH * s;
     const drawX = (cw - dw) / 2, drawY = (heightPx - dh) / 2;
     const floorY = drawY + dh * clamp01((m.tireY - m.y0) / Math.max(0.01, m.y1 - m.y0));
-
     const shd = ctx.createRadialGradient(cw / 2, floorY, 4, cw / 2, floorY, dw * 0.48);
     shd.addColorStop(0, 'rgba(0,0,0,0.58)'); shd.addColorStop(0.65, 'rgba(0,0,0,0.22)'); shd.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = shd;
-    ctx.beginPath(); ctx.ellipse(cw / 2, floorY + 1, dw * 0.48, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = shd; ctx.beginPath(); ctx.ellipse(cw / 2, floorY + 1, dw * 0.48, 8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.drawImage(sprite, sx, sy, cropW, cropH, drawX, drawY, dw, dh);
   }
 
@@ -1424,17 +1509,13 @@
     state.shopCat = cat;
     const cats = ['engine','trans','tires','wheels','drop','paint'];
     document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => el.classList.toggle('active', cats[i] === cat));
-    if (cat === 'paint') {
-      state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : '');
-      state.previewPaintedImg = state.paintedImg;
-    }
+    if (cat === 'paint') { state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : ''); state.previewPaintedImg = state.paintedImg; }
     renderShop();
     if (cat === 'paint') renderStage();
   }
 
   function getBuildStats() {
-    const car = state.currentCar || { BaseHP:300, BaseWeightKg:1800, Layout:'longitudinal' };
-    const u = state.user || {};
+    const car = state.currentCar || { BaseHP:300, BaseWeightKg:1800, Layout:'longitudinal' }, u = state.user || {};
     const find = id => state.upgrades.find(x => x.id === String(id));
     const eng = find(u.EngSwap), trn = find(u.TransID), tir = find(u.TireProfile), whl = find(u.Wheels), drp = find(u.Drop);
     return {
@@ -1445,8 +1526,7 @@
   }
 
   function getActiveGearCount() {
-    const u = state.user || {};
-    const transId = String(u.TransID || '');
+    const u = state.user || {}, transId = String(u.TransID || '');
     const transName = transId && transId !== 'stock_trans' ? transId : String((state.currentCar && state.currentCar.BaseTrans) || '');
     if (/10L|10-ст|10AT/i.test(transName)) return 7;
     if (/9T|9AT/i.test(transName)) return 6;
@@ -1460,8 +1540,7 @@
   }
 
   function renderShop() {
-    const el = document.getElementById('shopList');
-    const car = state.currentCar, u = state.user || {}, isAdmin = u.Role === 'admin';
+    const el = document.getElementById('shopList'), car = state.currentCar, u = state.user || {}, isAdmin = u.Role === 'admin';
     document.getElementById('shopCarBadge').textContent = car ? `${car.Brand} ${car.Model}` : '—';
     const st = getBuildStats();
     document.getElementById('statHp').textContent = `${st.hp} л.с.`;
@@ -1471,9 +1550,7 @@
     if (state.shopCat === 'paint') {
       if (!state.paintDraft) state.paintDraft = getCarPaint(car ? car.ID : '');
       const { body, rims } = normalizePaint(state.paintDraft);
-      const hue = body.hue != null ? body.hue : 0;
-      const sat = body.sat != null ? body.sat : 0;
-      const bright = body.bright != null ? body.bright : 100;
+      const hue = body.hue != null ? body.hue : 0, sat = body.sat != null ? body.sat : 0, bright = body.bright != null ? body.bright : 100;
       const bodyPriceTxt = isAdmin ? 'FREE (ADMIN)' : `${state.paintPrices.body} NR`;
       const rimPriceTxt = isAdmin ? 'FREE (ADMIN)' : `${state.paintPrices.rims} NR`;
 
@@ -1482,7 +1559,7 @@
         <div class="paint-box">
           <div class="paint-head">
             <span class="paint-title">Цвет кузова <span class="paint-price-tag">• ${bodyPriceTxt}</span></span>
-            <span class="badge" id="paintCurName">${body.name || 'Сток'}</span>
+            <span class="badge" id="paintCurName">${escHtml(body.name || 'Сток')}</span>
           </div>
           <div class="palette-bar" id="shopPaintPalette">${renderBodyPaletteHtml(body.id)}</div>
           <div class="slider-row">
@@ -1501,7 +1578,7 @@
         <div class="paint-box">
           <div class="paint-head">
             <span class="paint-title">Цвет дисков <span class="paint-price-tag">• ${rimPriceTxt}</span></span>
-            <span class="badge" id="rimCurName">${rims.name || 'Сток'}</span>
+            <span class="badge" id="rimCurName">${escHtml(rims.name || 'Сток')}</span>
           </div>
           <div class="palette-bar" id="shopRimPalette">${renderRimPaletteHtml(rims.id)}</div>
           <div class="paint-actions">
@@ -1510,24 +1587,21 @@
           </div>
           <div id="paintSaveMsg" class="shop-meta" style="margin-top:7px;">Примерка бесплатная — баллы списываются только при нажатии «Покрасить».</div>
         </div>`;
-
-      syncPaintBoothUi(false);
-      renderStage();
-      return;
+      syncPaintBoothUi(false); renderStage(); return;
     }
 
     const layout = (car && car.Layout) || 'longitudinal';
     const items = state.upgrades.filter(i => i.cat === state.shopCat && (i.layout === 'all' || i.layout === layout));
     el.innerHTML = items.map(item => {
       const eq = String(u[item.type] || '') === item.id;
-      return `<div class="shop-item"><div><div class="shop-title">${item.name} ${eq ? '<span class="badge ok">УСТАНОВЛЕНО</span>' : ''}</div>
-        <div class="shop-desc">${item.desc}</div><div class="shop-price">${isAdmin && item.price ? 'FREE (ADMIN)' : item.price + ' NR'}</div></div>
+      return `<div class="shop-item"><div><div class="shop-title">${escHtml(item.name)} ${eq ? '<span class="badge ok">УСТАНОВЛЕНО</span>' : ''}</div>
+        <div class="shop-desc">${escHtml(item.desc)}</div><div class="shop-price">${isAdmin && item.price ? 'FREE (ADMIN)' : item.price + ' NR'}</div></div>
         <button class="btn small ${eq ? 'secondary' : ''}" ${eq ? 'disabled' : ''} onclick="buyUpgrade('${item.id}')">${eq ? 'Активно' : 'Купить'}</button></div>`;
     }).join('');
   }
 
   async function buyUpgrade(itemId) {
-    if (!state.user || !state.sessionToken) { alert('Войдите в профиль'); return; }
+    if (!state.user || !state.sessionToken) { openCabinet(); return; }
     const res = await apiPost({ action:'buyUpgrade', userId:state.user.UserID, sessionToken:state.sessionToken, itemId });
     if (!res || !res.ok) { alert((res && res.error) || 'Ошибка'); return; }
     state.user.Credits = res.credits; state.user[res.field] = res.value;
@@ -1537,31 +1611,23 @@
   function updateShiftIndicators(isMT) {
     const led = document.getElementById('shiftLed'), btn = document.getElementById('shiftBtn');
     const canShift = state.phase === 'racing' && state.gear < state.maxGears;
-    const inZone = canShift && state.rpm >= 0.76 && state.rpm <= 0.94;
-    const isOver = canShift && state.rpm > 0.94;
+    const inZone = canShift && state.rpm >= 0.76 && state.rpm <= 0.94, isOver = canShift && state.rpm > 0.94;
     if (led) led.className = 'shift-led' + (inZone ? ' active' : (isOver ? ' over' : ''));
     if (btn && isMT) btn.classList.toggle('shift-hot', inZone);
   }
 
   function spawnSmoke(x, y, count = 2) {
     for (let i = 0; i < count; i++) {
-      state.smoke.push({
-        x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 5,
-        vx: -1.4 - Math.random() * 1.8, vy: -0.35 - Math.random() * 0.85,
-        r: 7 + Math.random() * 9, alpha: 0.48 + Math.random() * 0.2
-      });
+      state.smoke.push({ x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 5, vx: -1.4 - Math.random() * 1.8, vy: -0.35 - Math.random() * 0.85, r: 7 + Math.random() * 9, alpha: 0.48 + Math.random() * 0.2 });
     }
     if (state.smoke.length > 48) state.smoke.splice(0, state.smoke.length - 48);
   }
-
   function stepSmoke() {
     for (let i = state.smoke.length - 1; i >= 0; i--) {
-      const p = state.smoke[i];
-      p.x += p.vx; p.y += p.vy; p.r += 0.55; p.alpha -= 0.025;
+      const p = state.smoke[i]; p.x += p.vx; p.y += p.vy; p.r += 0.55; p.alpha -= 0.025;
       if (p.alpha <= 0.01) state.smoke.splice(i, 1);
     }
   }
-
   function startBurn(e) {
     if (e) e.preventDefault();
     if (state.phase === 'racing' || state.burnTimer) return;
@@ -1578,32 +1644,22 @@
       stepSmoke(); drawStrip();
     }, 65);
   }
-
   function stopBurn() {
     state.isBurning = false; clearInterval(state.burnTimer); state.burnTimer = null;
     if (state.smoke.length) {
-      const fade = () => {
-        if (state.isBurning || state.phase === 'racing' || !state.smoke.length) return;
-        stepSmoke(); drawStrip();
-        if (state.smoke.length) requestAnimationFrame(fade);
-      };
+      const fade = () => { if (state.isBurning || state.phase === 'racing' || !state.smoke.length) return; stepSmoke(); drawStrip(); if (state.smoke.length) requestAnimationFrame(fade); };
       requestAnimationFrame(fade);
     }
   }
-
   function startTree() {
     if (!state.currentCar) return;
     stopBurn();
     if (state.raceRaf) { cancelAnimationFrame(state.raceRaf); state.raceRaf = null; }
     state.timers.forEach(clearTimeout); state.timers = [];
     ['b1','b2','b3','bg','br'].forEach(id => document.getElementById(id).className = 'bulb');
-
-    state.maxGears = getActiveGearCount();
-    state.shiftsTotal = Math.max(1, state.maxGears - 1);
-    state.shiftsDone = 0; state.shiftsPerfect = 0;
-    state.phase = 'staging'; state.greenAt = 0; state.dist = 0; state.speedKmh = 0;
-    state.gear = 1; state.rpm = 0.24; state.exhaustFlash = 0; state.smoke = [];
-
+    state.maxGears = getActiveGearCount(); state.shiftsTotal = Math.max(1, state.maxGears - 1);
+    state.shiftsDone = 0; state.shiftsPerfect = 0; state.phase = 'staging'; state.greenAt = 0;
+    state.dist = 0; state.speedKmh = 0; state.gear = 1; state.rpm = 0.24; state.exhaustFlash = 0; state.smoke = [];
     document.getElementById('hudSpeed').textContent = '0 км/ч';
     document.getElementById('hudDist').textContent = '0 м';
     document.getElementById('hudGear').textContent = '1';
@@ -1615,83 +1671,54 @@
     document.getElementById('raceStatus').textContent = 'Готовность на старте... ждите зелёный!';
     updateShiftIndicators(false); drawStrip();
 
-    const delay = 700 + Math.floor(Math.random() * 2300);
-    const mode = document.getElementById('treeMode').value;
-    const step = mode === 'pro' ? 400 : 500;
-    if (mode === 'pro') {
-      state.timers.push(setTimeout(() => ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow')), delay));
-    } else {
-      ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => document.getElementById(id).classList.add('yellow'), delay + i * step)));
-    }
-    state.timers.push(setTimeout(() => {
-      document.getElementById('bg').classList.add('green');
-      state.greenAt = performance.now();
-      document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!';
-    }, delay + (mode === 'pro' ? 400 : 1500)));
+    const delay = 700 + Math.floor(Math.random() * 2300), mode = document.getElementById('treeMode').value, step = mode === 'pro' ? 400 : 500;
+    if (mode === 'pro') state.timers.push(setTimeout(() => ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow')), delay));
+    else ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => document.getElementById(id).classList.add('yellow'), delay + i * step)));
+    state.timers.push(setTimeout(() => { document.getElementById('bg').classList.add('green'); state.greenAt = performance.now(); document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!'; }, delay + (mode === 'pro' ? 400 : 1500)));
   }
 
   function pressGas() {
     if (state.phase !== 'staging') return;
     if (!state.greenAt) {
       state.timers.forEach(clearTimeout); state.timers = [];
-      document.getElementById('br').classList.add('red');
-      document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
+      document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
       state.phase = 'idle'; return;
     }
-
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
-    state.phase = 'racing'; state.etStart = performance.now();
-    state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
-
-    const st = getBuildStats(), pw = st.hp / st.weight;
-    const tempHit = state.temp >= 65 && state.temp <= 85;
+    state.phase = 'racing'; state.etStart = performance.now(); state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
+    const st = getBuildStats(), pw = st.hp / st.weight, tempHit = state.temp >= 65 && state.temp <= 85;
     state.targetEt = Math.max(5.65, (15.8 - pw * 17.5 - st.bonusEt) + (tempHit ? 0 : 0.35) + Math.random() * 0.16);
     state.targetTrap = Math.round(145 + pw * 230 + st.bonusEt * 18);
-
     const isMT = document.getElementById('driveMode').value === 'MT';
     document.getElementById('shiftBtn').classList.toggle('hidden', !isMT);
     document.getElementById('raceStatus').textContent = isMT ? 'Разгон! Переключайте в зелёной зоне RPM' : 'Полный газ к финишу 402 м!';
-
-    const dur = Math.min(5200, Math.max(3000, state.targetEt * 340));
-    const maxG = Math.max(3, state.maxGears || 5);
-    const shiftPoints = [];
-    for (let g = 1; g < maxG; g++) shiftPoints.push(Math.pow(g / maxG, 1.18));
+    const dur = Math.min(5200, Math.max(3000, state.targetEt * 340)), maxG = Math.max(3, state.maxGears || 5);
+    const shiftPoints = []; for (let g = 1; g < maxG; g++) shiftPoints.push(Math.pow(g / maxG, 1.18));
 
     let lastTs = state.etStart;
     const loop = ts => {
-      const dt = Math.min(0.08, Math.max(0.008, (ts - lastTs) / 1000));
-      lastTs = ts;
+      const dt = Math.min(0.08, Math.max(0.008, (ts - lastTs) / 1000)); lastTs = ts;
       const p = Math.min(1, (ts - state.etStart) / dur);
-
-      state.dist = 402 * Math.pow(p, 1.32);
-      state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
-
+      state.dist = 402 * Math.pow(p, 1.32); state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
       if (isMT) {
-        const rpmRate = (0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24);
-        state.rpm = Math.min(0.99, state.rpm + rpmRate * dt);
+        state.rpm = Math.min(0.99, state.rpm + ((0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24)) * dt);
       } else {
-        let targetGear = 1;
-        for (let i = 0; i < shiftPoints.length; i++) { if (p >= shiftPoints[i]) targetGear = i + 2; }
+        let targetGear = 1; for (let i = 0; i < shiftPoints.length; i++) if (p >= shiftPoints[i]) targetGear = i + 2;
         if (targetGear > state.gear) { state.gear = targetGear; state.exhaustFlash = 1; }
-        const segStart = state.gear === 1 ? 0 : shiftPoints[state.gear - 2];
-        const segEnd = state.gear >= maxG ? 1 : shiftPoints[state.gear - 1];
+        const segStart = state.gear === 1 ? 0 : shiftPoints[state.gear - 2], segEnd = state.gear >= maxG ? 1 : shiftPoints[state.gear - 1];
         const segP = clamp01((p - segStart) / Math.max(0.05, segEnd - segStart));
         state.rpm = (state.gear === 1 ? 0.34 : 0.52) + segP * ((state.gear >= maxG ? 0.93 : 0.91) - (state.gear === 1 ? 0.34 : 0.52));
       }
-
       if (state.exhaustFlash > 0) state.exhaustFlash = Math.max(0, state.exhaustFlash - dt * 6);
       if (p < 0.14) spawnSmoke(state.carDrawRect.x + state.carDrawRect.w * 0.21, state.carDrawRect.groundY - 3, 1);
       stepSmoke();
-
       document.getElementById('hudSpeed').textContent = `${Math.round(state.speedKmh)} км/ч`;
       document.getElementById('hudDist').textContent = `${Math.round(state.dist)} м`;
       document.getElementById('hudGear').textContent = `${state.gear}`;
       document.getElementById('hudTime').textContent = (state.targetEt * p).toFixed(3);
       document.getElementById('rpmBar').style.width = `${Math.round(state.rpm * 100)}%`;
       updateShiftIndicators(isMT); drawStrip();
-
-      if (p < 1) state.raceRaf = requestAnimationFrame(loop);
-      else finishRace(isMT, tempHit);
+      if (p < 1) state.raceRaf = requestAnimationFrame(loop); else finishRace(isMT, tempHit);
     };
     state.raceRaf = requestAnimationFrame(loop);
   }
@@ -1699,8 +1726,7 @@
   function pressShift() {
     if (state.phase !== 'racing' || state.gear >= state.maxGears) return;
     const isPerfect = state.rpm >= 0.76 && state.rpm <= 0.94;
-    state.shiftsDone++;
-    if (isPerfect) state.shiftsPerfect++; else state.targetEt += 0.07;
+    state.shiftsDone++; if (isPerfect) state.shiftsPerfect++; else state.targetEt += 0.07;
     state.gear++; state.rpm = 0.48; state.exhaustFlash = 1;
     document.getElementById('hudGear').textContent = `${state.gear}`;
     updateShiftIndicators(true);
@@ -1711,11 +1737,9 @@
     document.getElementById('shiftBtn').classList.add('hidden');
     document.getElementById('shiftBtn').classList.remove('shift-hot');
     updateShiftIndicators(false);
-
     const et = Number(state.targetEt.toFixed(3));
     const shiftsPct = isMT && state.shiftsTotal > 0 ? Math.min(100, Math.round((state.shiftsPerfect / state.shiftsTotal) * 100)) : 0;
     document.getElementById('raceStatus').textContent = `Финиш! ET ${et.toFixed(3)} с • RT ${(state.rtMs / 1000).toFixed(3)} с${isMT ? ` • Перекл. ${shiftsPct}%` : ''}`;
-
     if (state.user && state.sessionToken) {
       const res = await apiPost({
         action:'saveRun', userId:state.user.UserID, sessionToken:state.sessionToken, nickname:state.user.Nickname,
@@ -1723,8 +1747,7 @@
         tempHit, driveMode:isMT ? 'MT' : 'AT', shiftsPerfect:state.shiftsPerfect, shiftsPct
       });
       if (res && res.ok) {
-        state.user.Credits = res.credits;
-        saveAuth(state.user, state.sessionToken);
+        state.user.Credits = res.credits; saveAuth(state.user, state.sessionToken);
         document.getElementById('rewardReasons').textContent = res.reasons && res.reasons.length ? `+${res.earned} NR (${res.reasons.join(', ')})` : '0 NR';
         loadBootstrap();
       }
@@ -1732,24 +1755,19 @@
   }
 
   function drawStrip() {
-    const c = document.getElementById('raceCanvas');
-    if (!c) return;
+    const c = document.getElementById('raceCanvas'); if (!c) return;
     const ctx = c.getContext('2d'), W = c.width, H = c.height;
     const pxPerMeter = 12, progress = clamp01(state.dist / 402), groundY = 156;
     const carScreenX = 36 + progress * 160, worldOffset = state.dist * pxPerMeter;
-
     const sprite = state.paintedImg || state.carImg;
     let sx = 0, sy = 0, cropW = 186, cropH = 62, dw = 186, dh = 62, tireOffset = 60;
     if (sprite) {
       const sw = sprite.naturalWidth || sprite.width || 190, sh = sprite.naturalHeight || sprite.height || 88;
       const m = state.spriteMetrics || { x0: 0, y0: 0, x1: 1, y1: 1, tireY: 1 };
-      sx = m.x0 * sw; sy = m.y0 * sh;
-      cropW = Math.max(1, (m.x1 - m.x0) * sw); cropH = Math.max(1, (m.y1 - m.y0) * sh);
-      const scale = Math.min(194 / cropW, 76 / cropH);
-      dw = cropW * scale; dh = cropH * scale;
+      sx = m.x0 * sw; sy = m.y0 * sh; cropW = Math.max(1, (m.x1 - m.x0) * sw); cropH = Math.max(1, (m.y1 - m.y0) * sh);
+      const scale = Math.min(194 / cropW, 76 / cropH); dw = cropW * scale; dh = cropH * scale;
       tireOffset = dh * clamp01((m.tireY - m.y0) / Math.max(0.01, m.y1 - m.y0));
     }
-
     const shakeY = state.isBurning ? ((Math.random() - 0.5) * 2.0) : 0;
     const squat = state.phase === 'racing' ? Math.max(0, 1 - progress * 2.2) * 1.5 : 0;
     const drawX = carScreenX, drawY = groundY - tireOffset + shakeY + squat, carFrontX = drawX + dw;
@@ -1759,33 +1777,25 @@
     sky.addColorStop(0, '#05070d'); sky.addColorStop(0.65, '#0d1220'); sky.addColorStop(1, '#1a1f2e');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 106);
 
-    const standShift = (worldOffset * 0.18) % 140;
-    ctx.fillStyle = '#0c101a';
+    const standShift = (worldOffset * 0.18) % 140; ctx.fillStyle = '#0c101a';
     for (let x = -standShift - 140; x < W + 140; x += 140) {
-      ctx.fillRect(x + 10, 64, 98, 28);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.fillRect(x + 16, 70, 86, 3); ctx.fillRect(x + 16, 77, 86, 3);
-      ctx.fillStyle = '#0c101a';
+      ctx.fillRect(x + 10, 64, 98, 28); ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(x + 16, 70, 86, 3); ctx.fillRect(x + 16, 77, 86, 3); ctx.fillStyle = '#0c101a';
     }
-
     const lightSpacing = 175, lightShift = (worldOffset * 0.42) % lightSpacing;
     for (let lx = -lightShift; lx < W + lightSpacing; lx += lightSpacing) {
-      ctx.fillStyle = '#252c3c'; ctx.fillRect(lx, 18, 3, 74);
-      ctx.fillStyle = '#384154'; ctx.fillRect(lx - 8, 15, 19, 5);
+      ctx.fillStyle = '#252c3c'; ctx.fillRect(lx, 18, 3, 74); ctx.fillStyle = '#384154'; ctx.fillRect(lx - 8, 15, 19, 5);
       const glow = ctx.createRadialGradient(lx + 1, 20, 2, lx + 1, 20, 46);
       glow.addColorStop(0, 'rgba(255,244,214,0.45)'); glow.addColorStop(0.4, 'rgba(255,244,214,0.10)'); glow.addColorStop(1, 'rgba(255,244,214,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx + 1, 20, 46, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fffbeb'; ctx.fillRect(lx - 6, 16, 15, 3);
     }
-
-    ctx.fillStyle = '#222836'; ctx.fillRect(0, 90, W, 16);
-    ctx.fillStyle = '#31394b'; ctx.fillRect(0, 90, W, 2);
+    ctx.fillStyle = '#222836'; ctx.fillRect(0, 90, W, 16); ctx.fillStyle = '#31394b'; ctx.fillRect(0, 90, W, 2);
     const stripeShift = worldOffset % 44;
     for (let bx = -stripeShift - 44; bx < W + 44; bx += 44) {
       ctx.fillStyle = 'rgba(225,29,46,0.68)'; ctx.fillRect(bx, 100, 20, 4);
       ctx.fillStyle = 'rgba(241,245,249,0.55)'; ctx.fillRect(bx + 22, 100, 20, 4);
     }
-
     const road = ctx.createLinearGradient(0, 106, 0, H);
     road.addColorStop(0, '#181c26'); road.addColorStop(0.48, '#202633'); road.addColorStop(1, '#12151d');
     ctx.fillStyle = road; ctx.fillRect(0, 106, W, H - 106);
@@ -1807,28 +1817,21 @@
       const mx = carFrontX + (mk.m - state.dist) * pxPerMeter;
       if (mx < -40 || mx > W + 40) return;
       ctx.fillStyle = mk.isFinish ? '#e11d2e' : (mk.isStart ? '#22c55e' : '#111520');
-      ctx.fillRect(mx - 19, 71, 38, 14);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 19, 71, 38, 14);
-      ctx.fillStyle = '#ffffff'; ctx.fillText(mk.label, mx, 81);
-      ctx.fillStyle = '#475569'; ctx.fillRect(mx - 1, 85, 2, 6);
+      ctx.fillRect(mx - 19, 71, 38, 14); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 19, 71, 38, 14);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(mk.label, mx, 81); ctx.fillStyle = '#475569'; ctx.fillRect(mx - 1, 85, 2, 6);
       if (mk.isStart) { ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.fillRect(mx - 2, 108, 4, H - 113); }
       if (mk.isFinish) {
         const sq = 7;
-        for (let row = 0; row < 9; row++) {
-          for (let col = 0; col < 2; col++) {
-            ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0b0e14';
-            ctx.fillRect(mx - sq + col * sq, 108 + row * sq, sq, sq);
-          }
+        for (let row = 0; row < 9; row++) for (let col = 0; col < 2; col++) {
+          ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0b0e14';
+          ctx.fillRect(mx - sq + col * sq, 108 + row * sq, sq, sq);
         }
       }
     });
-
     for (let i = 0; i < state.smoke.length; i++) {
-      const p = state.smoke[i];
-      ctx.fillStyle = `rgba(226,232,240,${p.alpha.toFixed(2)})`;
+      const p = state.smoke[i]; ctx.fillStyle = `rgba(226,232,240,${p.alpha.toFixed(2)})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
-
     const shadowCx = drawX + dw * 0.5, shadowRx = dw * 0.46;
     const shd = ctx.createRadialGradient(shadowCx, groundY, 4, shadowCx, groundY, shadowRx);
     shd.addColorStop(0, 'rgba(0,0,0,0.72)'); shd.addColorStop(0.62, 'rgba(0,0,0,0.36)'); shd.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1841,7 +1844,6 @@
       fg.addColorStop(0.7, 'rgba(59,130,246,0.45)'); fg.addColorStop(1, 'rgba(239,68,68,0)');
       ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(fx - 10, fy, 22 * state.exhaustFlash, 6 * state.exhaustFlash, 0, 0, Math.PI * 2); ctx.fill();
     }
-
     if (sprite) ctx.drawImage(sprite, sx, sy, cropW, cropH, drawX, drawY, dw, dh);
     else { ctx.fillStyle = '#e11d2e'; ctx.fillRect(drawX + 18, groundY - 38 + shakeY, 150, 34); }
   }
@@ -1882,14 +1884,14 @@
       const rank = i + 1, rc = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
       const dyn = sortBy==='total'?it.tot.toFixed(3) : sortBy==='speed'?`${Math.round(it.spd)} км/ч` : sortBy==='date'?new Date(it.dt||Date.now()).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}) : (it.rt/1000).toFixed(3);
       return `<tr class="${myId && String(it.r.UserID)===myId ? 'lb-me' : ''}"><td class="lb-rank ${rc}">${rank}</td>
-        <td><div class="lb-nick">${it.r.Nickname||'—'}<span class="lb-cls">${it.r.Class||''}</span></div><div class="lb-car">${it.r.CarName||''}</div></td>
+        <td><div class="lb-nick">${escHtml(it.r.Nickname||'—')}<span class="lb-cls">${escHtml(it.r.Class||'')}</span></div><div class="lb-car">${escHtml(it.r.CarName||'')}</div></td>
         <td class="lb-num">${it.et.toFixed(3)}</td><td class="lb-num">${dyn}</td></tr>`;
     }).join('');
   }
   function renderChallenges() {
     const el = document.getElementById('challengesList');
     el.innerHTML = (state.challenges || []).length ? state.challenges.map(c =>
-      `<div class="chl"><div style="display:flex;justify-content:space-between;"><strong>${c.Title}</strong><span class="chl-rew">+${c.Reward} NR</span></div><div class="shop-meta">${c.Metric} • ${c.TargetValue}</div></div>`
+      `<div class="chl"><div style="display:flex;justify-content:space-between;"><strong>${escHtml(c.Title)}</strong><span class="chl-rew">+${c.Reward} NR</span></div><div class="shop-meta">${escHtml(c.Metric)} • ${escHtml(c.TargetValue)}</div></div>`
     ).join('') : '<div class="shop-meta">Нет активных челленджей</div>';
   }
   function toggleSound() {
@@ -1909,28 +1911,26 @@
       }
       if (!data || !data.ok) {
         const err = (data && data.error) || 'Не удалось загрузить каталог';
-        if (stage) stage.innerHTML = `<div class="no-sprite">${err}</div>`;
+        if (stage) stage.innerHTML = `<div class="no-sprite">${escHtml(err)}</div>`;
         if (msgEl && !state.user) msgEl.textContent = err;
         return;
       }
       state.cars = data.cars || []; state.leaderboard = data.leaderboard || [];
       state.challenges = data.challenges || []; state.upgrades = data.upgrades || [];
-      if (data.paintPrices) {
-        state.paintPrices = { body: Number(data.paintPrices.body) || 150, rims: Number(data.paintPrices.rims) || 100 };
-      }
+      if (data.paintPrices) state.paintPrices = { body: Number(data.paintPrices.body) || 150, rims: Number(data.paintPrices.rims) || 100 };
       if (!state.cars.length && stage) stage.innerHTML = '<div class="no-sprite">Каталог пуст</div>';
       populateSelectors(state.currentCar ? state.currentCar.ID : (state.user && state.user.CarID));
       renderChallenges(); renderLb(); drawStrip();
     } catch (err) {
       const errText = 'Ошибка загрузки каталога: ' + (err && err.message ? err.message : String(err));
-      if (stage) stage.innerHTML = `<div class="no-sprite">${errText}</div>`;
+      if (stage) stage.innerHTML = `<div class="no-sprite">${escHtml(errText)}</div>`;
       if (msgEl && !state.user) msgEl.textContent = errText;
     }
   }
 
   (async () => {
     try { state.paintMap = JSON.parse(localStorage.getItem(PAINT_KEY) || '{}') || {}; } catch (e) {}
-    drawStrip();
+    updateUserBadge(); drawStrip();
     try { await authenticateOnStart(); } catch (e) {}
     await loadBootstrap();
   })();
