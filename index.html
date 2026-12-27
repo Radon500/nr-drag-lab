@@ -2508,7 +2508,17 @@
     if (state.phase !== 'staging') return;
     soundEngine.unlock();
     const prof = getEngineAudioProfile();
-    if (!state.greenAt) {
+     const prof = getEngineAudioProfile();
+  if (!Number.isFinite(state.greenAt) || state.greenAt <= 0) {
+    state.timers.forEach(clearTimeout); state.timers = [];
+    document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
+    state.phase = 'idle'; soundEngine.playTreeBeep('red'); soundEngine.coastDown(); return;
+  }
+  const runId = ++state.raceRunId, runCarId = String(state.currentCar.ID);
+```[cite: 40]
+
+**Проверка:** после вставки сохраните файл, откройте заезд и попробуйте нажать `ГАЗ!` до зелёного — вместо `NaN` и отрицательного `ET` должен срабатывать штатный фальстарт со сбросом таймеров[cite: 37, 40].
+
       state.timers.forEach(clearTimeout); state.timers = [];
       document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
       state.phase = 'idle'; soundEngine.playTreeBeep('red'); soundEngine.coastDown(); return;
