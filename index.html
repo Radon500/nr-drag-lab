@@ -519,10 +519,7 @@
 
     function makeWarmCurve(drive) {
       const d = Math.max(1, drive || 2.5), n = 1024, curve = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const x = (i * 2) / n - 1;
-        curve[i] = Math.tanh(x * d);
-      }
+      for (let i = 0; i < n; i++) curve[i] = Math.tanh(((i * 2) / n - 1) * d);
       return curve;
     }
 
@@ -544,10 +541,8 @@
         let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
         for (let i = 0; i < len; i++) {
           const white = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + white * 0.029;
-          b1 = 0.985 * b1 + white * 0.032;
-          b2 = 0.950 * b2 + white * 0.048;
-          b3 = 0.850 * b3 + white * 0.080;
+          b0 = 0.997 * b0 + white * 0.029; b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048; b3 = 0.850 * b3 + white * 0.080;
           ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + b3) * 1.35));
         }
       }
@@ -597,7 +592,6 @@
       outGain.gain.linearRampToValueAtTime(0.46 * profile.stageGain, now + 0.08);
       outGain.connect(comp);
 
-      // Предфильтр убирает жёсткий цифровой звон до сатурации
       const preFilter = c.createBiquadFilter();
       preFilter.type = 'lowpass'; preFilter.Q.value = 0.75;
       preFilter.frequency.setValueAtTime(profile.fMin * 1.8, now);
@@ -605,28 +599,22 @@
       const shaper = c.createWaveShaper();
       shaper.curve = makeWarmCurve(profile.drive); shaper.oversample = '2x';
 
-      // Основной динамический НЧ-фильтр без свистящего резонанса
       const mainFilter = c.createBiquadFilter();
       mainFilter.type = 'lowpass'; mainFilter.Q.value = 0.95;
       mainFilter.frequency.setValueAtTime(profile.fMin, now);
 
-      // Тёплый подъём нижней середины (чтобы бас ощущался даже на динамике телефона)
       const warmthEq = c.createBiquadFilter();
       warmthEq.type = 'peaking'; warmthEq.frequency.setValueAtTime(profile.eqHz, now);
       warmthEq.Q.value = 0.95; warmthEq.gain.value = profile.eqDb;
 
-      // Подавление «писклявого» верха
       const deHarsh = c.createBiquadFilter();
       deHarsh.type = 'highshelf'; deHarsh.frequency.value = 1050; deHarsh.gain.value = -12;
 
       const bodyGain = c.createGain(); bodyGain.gain.value = 0.68;
 
-      preFilter.connect(shaper);
-      shaper.connect(mainFilter);
-      mainFilter.connect(warmthEq);
-      warmthEq.connect(deHarsh);
-      deHarsh.connect(bodyGain);
-      bodyGain.connect(outGain);
+      preFilter.connect(shaper); shaper.connect(mainFilter);
+      mainFilter.connect(warmthEq); warmthEq.connect(deHarsh);
+      deHarsh.connect(bodyGain); bodyGain.connect(outGain);
 
       const osc1 = c.createOscillator(); osc1.type = profile.w1;
       const osc2 = c.createOscillator(); osc2.type = profile.w2;
@@ -644,20 +632,17 @@
       osc3.connect(g3); g3.connect(preFilter);
       subOsc.connect(subFilt); subFilt.connect(gSub); gSub.connect(outGain);
 
-      // Пульсация выхлопа (burble на V8 / ровнее на I4)
       const lopeOsc = c.createOscillator(); lopeOsc.type = 'sine';
       lopeOsc.frequency.setValueAtTime(profile.lopeHz, now);
       const lopeGain = c.createGain(); lopeGain.gain.setValueAtTime(profile.lopeAmt * 0.55, now);
       lopeOsc.connect(lopeGain); lopeGain.connect(bodyGain.gain);
 
-      // Глубокий шум потока выхлопа
       const roarSrc = c.createBufferSource(); roarSrc.buffer = noiseBuf; roarSrc.loop = true;
       const roarFilt = c.createBiquadFilter(); roarFilt.type = 'bandpass'; roarFilt.Q.value = 0.9;
       roarFilt.frequency.setValueAtTime(180, now);
       const roarGain = c.createGain(); roarGain.gain.setValueAtTime(0.03, now);
       roarSrc.connect(roarFilt); roarFilt.connect(roarGain); roarGain.connect(outGain);
 
-      // Мягкий воздушный свист турбины (без писка)
       let turboOsc = null, turboNoise = null, turboFilt = null, turboGain = null;
       if (profile.turboVol > 0) {
         turboOsc = c.createOscillator(); turboOsc.type = 'sine'; turboOsc.frequency.setValueAtTime(950, now);
@@ -673,7 +658,6 @@
         turboOsc.start(now); turboNoise.start(now);
       }
 
-      // Фирменный, но мягкий вой компрессора (LT4 / LSA / Whipple)
       let scOsc = null, scFilt = null, scGain = null;
       if (profile.scVol > 0) {
         scOsc = c.createOscillator(); scOsc.type = 'triangle';
@@ -1144,117 +1128,146 @@
     } catch (e) { return fallback; }
   }
 
+  /* === ГЛОБАЛЬНЫЙ ПОИСК ИЗОЛИРОВАННЫХ ДИСКОВ (ТОЧНЫЙ ЦЕНТР И РАДИУС БЕЗ ВЫХОДА НА РЕЗИНУ) === */
   function detectWheelGeometry(data, w, h, minX, maxX, minY, maxY, car) {
-    const bw = maxX - minX, bh = maxY - minY;
-    const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
-    const f2 = (Number(car && car.WheelRearX) || 76) / 100;
-    const leftRatio = Math.min(f1, f2), rightRatio = Math.max(f1, f2);
-    const estROuter = Math.min(bw * 0.082, bh * 0.285);
+    const bw = maxX - minX, bh = maxY - minY, total = w * h;
+    const ext = new Uint8Array(total);
+    const q = new Int32Array(total);
+    let head = 0, tail = 0;
 
-    const locateWheel = (ratio) => {
-      const expCx = minX + bw * ratio;
-      const bx0 = Math.max(minX, Math.floor(expCx - bw * 0.095));
-      const bx1 = Math.min(maxX, Math.ceil(expCx + bw * 0.095));
+    const isPassable = (p) => {
+      const idx = p * 4;
+      if (data[idx + 3] < 65) return true;
+      const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      return lum > 0.255 || chroma > 0.105;
+    };
 
-      let wBot = maxY;
-      for (let y = maxY; y >= minY + Math.floor(bh * 0.55); y--) {
-        let cnt = 0;
-        for (let x = bx0; x <= bx1; x++) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] > 200) {
-            const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
-            if (lum < 0.36) cnt++;
-          }
-        }
-        if (cnt >= 4) { wBot = y; break; }
+    const bx0 = Math.max(0, minX - 1), bx1 = Math.min(w - 1, maxX + 1);
+    const by0 = Math.max(0, minY - 1), by1 = Math.min(h - 1, maxY + 1);
+    const seed = (p) => { if (!ext[p] && isPassable(p)) { ext[p] = 1; q[tail++] = p; } };
+
+    for (let x = bx0; x <= bx1; x++) { seed(by0 * w + x); seed(by1 * w + x); }
+    for (let y = by0; y <= by1; y++) { seed(y * w + bx0); seed(y * w + bx1); }
+
+    const upperYEnd = Math.min(maxY, Math.floor(minY + bh * 0.48));
+    for (let y = minY; y <= upperYEnd; y += 2) {
+      for (let x = minX; x <= maxX; x += 2) {
+        const p = y * w + x;
+        if (data[p * 4 + 3] > 140) seed(p);
       }
-
-      let lx = bx1, rx = bx0, contactCnt = 0;
-      const contactTop = Math.max(minY, wBot - Math.max(3, Math.round(bh * 0.03)));
-      for (let y = contactTop; y <= wBot; y++) {
-        for (let x = bx0; x <= bx1; x++) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] > 200) {
-            const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
-            if (lum < 0.36) { if (x < lx) lx = x; if (x > rx) rx = x; contactCnt++; }
-          }
-        }
+    }
+    const midX0 = Math.floor(minX + bw * 0.42), midX1 = Math.ceil(minX + bw * 0.58);
+    const midYEnd = Math.min(maxY, Math.floor(minY + bh * 0.68));
+    for (let y = upperYEnd; y <= midYEnd; y += 2) {
+      for (let x = midX0; x <= midX1; x += 2) {
+        const p = y * w + x;
+        if (data[p * 4 + 3] > 140) seed(p);
       }
+    }
 
-      let cx0 = contactCnt >= 6 && rx > lx ? (lx + rx) * 0.5 : expCx;
-      cx0 = Math.max(expCx - bw * 0.05, Math.min(expCx + bw * 0.05, cx0));
+    while (head < tail) {
+      const cur = q[head++], cx = cur % w, cy = (cur - cx) / w;
+      if (cx > bx0) { const n = cur - 1; if (!ext[n] && isPassable(n)) { ext[n] = 1; q[tail++] = n; } }
+      if (cx < bx1) { const n = cur + 1; if (!ext[n] && isPassable(n)) { ext[n] = 1; q[tail++] = n; } }
+      if (cy > by0) { const n = cur - w; if (!ext[n] && isPassable(n)) { ext[n] = 1; q[tail++] = n; } }
+      if (cy < by1) { const n = cur + w; if (!ext[n] && isPassable(n)) { ext[n] = 1; q[tail++] = n; } }
+    }
 
-      const boxX0 = Math.max(minX, Math.floor(cx0 - bw * 0.095));
-      const boxX1 = Math.min(maxX, Math.ceil(cx0 + bw * 0.095));
-      const boxY0 = Math.max(minY, Math.floor(Math.min(minY + bh * 0.45, wBot - estROuter * 2.15)));
-      const boxY1 = wBot;
-      const locW = boxX1 - boxX0 + 1, locH = boxY1 - boxY0 + 1;
+    const locateHalf = (xStartFrac, xEndFrac, fallbackRatio) => {
+      const sx0 = Math.max(minX, Math.floor(minX + bw * xStartFrac));
+      const sx1 = Math.min(maxX, Math.ceil(minX + bw * xEndFrac));
+      const sy0 = Math.max(minY, Math.floor(minY + bh * 0.46));
+      const sy1 = maxY;
 
-      if (locW > 8 && locH > 8) {
-        const locSize = locW * locH, ext = new Uint8Array(locSize), q = new Int32Array(locSize);
-        let head = 0, tail = 0;
-
-        const isBodyOrBright = (gx, gy) => {
-          const idx = (gy * w + gx) * 4;
-          if (data[idx + 3] < 80) return true;
-          const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-          return lum > 0.24 || chroma > 0.11;
-        };
-
-        for (let lx2 = 0; lx2 < locW; lx2++) {
-          if (isBodyOrBright(boxX0 + lx2, boxY0)) { ext[lx2] = 1; q[tail++] = lx2; }
-        }
-        for (let ly2 = 1; ly2 < locH; ly2++) {
-          const pL = ly2 * locW, pR = ly2 * locW + (locW - 1);
-          if (isBodyOrBright(boxX0, boxY0 + ly2) && !ext[pL]) { ext[pL] = 1; q[tail++] = pL; }
-          if (isBodyOrBright(boxX1, boxY0 + ly2) && !ext[pR]) { ext[pR] = 1; q[tail++] = pR; }
-        }
-
-        while (head < tail) {
-          const cur = q[head++], cx2 = cur % locW, cy2 = (cur - cx2) / locW;
-          if (cx2 > 0) { const n = cur - 1; if (!ext[n] && isBodyOrBright(boxX0 + cx2 - 1, boxY0 + cy2)) { ext[n] = 1; q[tail++] = n; } }
-          if (cx2 < locW - 1) { const n = cur + 1; if (!ext[n] && isBodyOrBright(boxX0 + cx2 + 1, boxY0 + cy2)) { ext[n] = 1; q[tail++] = n; } }
-          if (cy2 > 0) { const n = cur - locW; if (!ext[n] && isBodyOrBright(boxX0 + cx2, boxY0 + cy2 - 1)) { ext[n] = 1; q[tail++] = n; } }
-          if (cy2 < locH - 1) { const n = cur + locW; if (!ext[n] && isBodyOrBright(boxX0 + cx2, boxY0 + cy2 + 1)) { ext[n] = 1; q[tail++] = n; } }
-        }
-
-        const estCy = wBot - estROuter * 0.96;
-        let rMinX = boxX1, rMaxX = boxX0, rMinY = boxY1, rMaxY = boxY0, rimCnt = 0;
-        for (let ly2 = 1; ly2 < locH - 1; ly2++) {
-          for (let lx2 = 1; lx2 < locW - 1; lx2++) {
-            const lp = ly2 * locW + lx2;
-            if (ext[lp]) continue;
-            const gx = boxX0 + lx2, gy = boxY0 + ly2;
-            if (Math.hypot(gx - cx0, gy - estCy) > estROuter * 1.15) continue;
-            const idx = (gy * w + gx) * 4;
-            if (data[idx + 3] < 180) continue;
+      const collectPts = (minPv) => {
+        const pts = [];
+        for (let y = sy0; y <= sy1; y++) {
+          for (let x = sx0; x <= sx1; x++) {
+            const p = y * w + x;
+            if (ext[p]) continue;
+            const idx = p * 4;
+            if (data[idx + 3] < 190) continue;
             const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
-            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), chroma = mx - mn, redLead = r - Math.max(g, b);
-            if (mx > 0.24 && chroma < 0.14 && redLead < 0.08) {
-              if (gx < rMinX) rMinX = gx; if (gx > rMaxX) rMaxX = gx;
-              if (gy < rMinY) rMinY = gy; if (gy > rMaxY) rMaxY = gy;
-              rimCnt++;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            if (mx > minPv && (mx - mn) < 0.15 && (r - Math.max(g, b)) < 0.08) {
+              pts.push(x, y);
             }
+          }
+        }
+        return pts;
+      };
+
+      let pts = collectPts(0.28);
+      if (pts.length < 70) pts = collectPts(0.18);
+
+      if (pts.length >= 60) {
+        const step = Math.max(3, Math.round(bw * 0.012));
+        const winR = Math.min(bw * 0.075, bh * 0.25);
+        const winR2 = winR * winR;
+        let bestX = minX + bw * fallbackRatio, bestY = minY + bh * 0.74, bestScore = -1;
+
+        for (let cy = sy0 + Math.round(bh * 0.08); cy <= sy1 - Math.round(bh * 0.06); cy += step) {
+          for (let cx = sx0 + Math.round(bw * 0.03); cx <= sx1 - Math.round(bw * 0.03); cx += step) {
+            let cnt = 0;
+            for (let i = 0; i < pts.length; i += 2) {
+              const dx = pts[i] - cx, dy = pts[i + 1] - cy;
+              if (dx * dx + dy * dy <= winR2) cnt++;
+            }
+            if (cnt > bestScore) { bestScore = cnt; bestX = cx; bestY = cy; }
+          }
+        }
+
+        const keepR = Math.min(bw * 0.082, bh * 0.27);
+        const keepR2 = keepR * keepR;
+        const filt = [];
+        let rMinX = maxX, rMaxX = minX, rMinY = maxY, rMaxY = minY;
+        for (let i = 0; i < pts.length; i += 2) {
+          const px = pts[i], py = pts[i + 1];
+          const dx = px - bestX, dy = py - bestY;
+          if (dx * dx + dy * dy <= keepR2) {
+            filt.push(px, py);
+            if (px < rMinX) rMinX = px; if (px > rMaxX) rMaxX = px;
+            if (py < rMinY) rMinY = py; if (py > rMaxY) rMaxY = py;
           }
         }
 
         const rimW = rMaxX - rMinX + 1, rimH = rMaxY - rMinY + 1;
         const aspect = rimH > 0 ? rimW / rimH : 0;
-        if (rimCnt >= 35 && aspect > 0.72 && aspect < 1.38 && rimW > bw * 0.055 && rimW < bw * 0.165) {
-          const cx = (rMinX + rMaxX) * 0.5, cy = (rMinY + rMaxY) * 0.5;
-          const rRim = Math.max(rimW, rimH) * 0.5 + 1.5;
-          const rOuter = Math.max(rRim * 1.24, wBot - cy);
+        if (filt.length >= 60 && aspect > 0.70 && aspect < 1.42 && rimW > bw * 0.05 && rimW < bw * 0.165) {
+          const cx = (rMinX + rMaxX) * 0.5;
+          const cy = (rMinY + rMaxY) * 0.5;
+          const dists = [];
+          for (let i = 0; i < filt.length; i += 2) dists.push(Math.hypot(filt[i] - cx, filt[i + 1] - cy));
+          dists.sort((a, b) => a - b);
+          const rRim = dists[Math.floor(dists.length * 0.985)] + 0.5;
+
+          let wBot = maxY;
+          const cScan0 = Math.max(minX, Math.floor(cx - rRim * 0.5)), cScan1 = Math.min(maxX, Math.ceil(cx + rRim * 0.5));
+          for (let y = maxY; y >= Math.floor(cy); y--) {
+            let sCnt = 0;
+            for (let x = cScan0; x <= cScan1; x++) if (data[(y * w + x) * 4 + 3] > 200) sCnt++;
+            if (sCnt >= 4) { wBot = y; break; }
+          }
+          const rOuter = Math.max(rRim * 1.26, Math.min(rRim * 1.65, wBot - cy));
           return { cx, cy, rOuter, rRim, exactRim: true };
         }
       }
 
-      const fallbackROuter = Math.min(bw * 0.078, bh * 0.275);
-      return { cx: cx0, cy: wBot - fallbackROuter * 0.96, rOuter: fallbackROuter, rRim: fallbackROuter * 0.70, exactRim: false };
+      const fR = Math.min(bw * 0.078, bh * 0.275);
+      return { cx: minX + bw * fallbackRatio, cy: maxY - fR * 0.96, rOuter: fR, rRim: fR * 0.68, exactRim: false };
     };
 
-    return [locateWheel(leftRatio), locateWheel(rightRatio)];
+    const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
+    const f2 = (Number(car && car.WheelRearX) || 76) / 100;
+    return {
+      wheels: [
+        locateHalf(0.08, 0.44, Math.min(f1, f2)),
+        locateHalf(0.56, 0.94, Math.max(f1, f2))
+      ],
+      ext
+    };
   }
 
   function buildPaintedCanvas(paintCfg) {
@@ -1288,7 +1301,8 @@
     if (maxX <= minX || maxY <= minY) return img;
 
     const bw = maxX - minX, bh = maxY - minY;
-    const wheels = detectWheelGeometry(orig, w, h, minX, maxX, minY, maxY, car);
+    const wheelInfo = detectWheelGeometry(orig, w, h, minX, maxX, minY, maxY, car);
+    const wheels = wheelInfo.wheels, extMask = wheelInfo.ext;
 
     const hueBins = new Float32Array(36);
     const sx0 = Math.floor(minX + bw * 0.10), sx1 = Math.ceil(minX + bw * 0.90);
@@ -1369,15 +1383,12 @@
         for (let y = minY; y <= maxY; y++) {
           const ny = (y - minY) / bh;
           for (let x = minX; x <= maxX; x++) {
-            const idx = (y * w + x) * 4, a = orig[idx + 3];
+            const p = y * w + x, idx = p * 4, a = orig[idx + 3];
             if (a < 25) continue;
             const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
             const [ph, ps, pv, chroma] = rgbToHsv(r, g, b);
             if (pv < 0.06) continue;
-            const inRim =
-              Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rRim * 0.96 ||
-              Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rRim * 0.96;
-            if (inRim && chroma < 0.22) continue;
+            if (!extMask[p] && chroma < 0.22) continue;
             const hueKeep = 1 - smoothstep(0.085, 0.19, hueDist(ph, bodyH));
             if (hueKeep <= 0.01) continue;
             let mask = hueKeep * smoothstep(0.032, 0.105, chroma) * smoothstep(0.075, 0.22, ps) * smoothstep(0.06, 0.16, pv);
@@ -1392,8 +1403,8 @@
         const isLongGlass = bodyType.includes('suv') || bodyType.includes('van') || bodyType.includes('wagon');
         const isPickup = bodyType.includes('pickup');
         const glassX0 = isLongGlass ? 0.08 : (isPickup ? 0.30 : 0.17);
-        const glassX1 = isLongGlass ? 0.78 : (isPickup ? 0.75 : 0.73);
-        const glassY1 = isLongGlass ? 0.45 : 0.42;
+        const glassX1 = isLongGlass ? 0.78 : (isPickup ? 0.75 : 0.75);
+        const glassY1 = isLongGlass ? 0.50 : 0.48;
         const lumArr = new Float32Array(total), open = new Uint8Array(total), winMask = new Uint8Array(total), lampMask = new Uint8Array(total);
 
         for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
@@ -1402,10 +1413,11 @@
           lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
+        // Поколоночная маска стёкол сверху вниз до подоконной линии (без захода на ручки и без красных полос в окнах)
         const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
         const darkWinThresh = bodyL > 0.38 ? Math.min(0.36, bodyL * 0.48) : 0.16;
-        const beltlineThresh = bodyL > 0.38 ? Math.min(0.72, bodyL * 0.80) : 0.24;
+        const beltlineThresh = bodyL > 0.38 ? Math.min(0.75, bodyL * 0.84) : 0.24;
 
         const colWinStart = new Int32Array(w).fill(-1);
         const colWinEnd = new Int32Array(w).fill(-1);
@@ -1437,25 +1449,26 @@
           const sMin = colWinStart[x];
           let eMax = colWinEnd[x];
           const nearEnds = [];
-          for (let dx = -3; dx <= 3; dx++) {
+          for (let dx = -4; dx <= 4; dx++) {
             const nx2 = x + dx;
             if (nx2 >= gx0Px && nx2 <= gx1Px && colWinEnd[nx2] !== -1) nearEnds.push(colWinEnd[nx2]);
           }
           if (nearEnds.length >= 3) {
             nearEnds.sort((a, b) => a - b);
             const medEnd = nearEnds[Math.floor(nearEnds.length / 2)];
-            if (Math.abs(eMax - medEnd) > 3) eMax = medEnd;
+            if (Math.abs(eMax - medEnd) > 2) eMax = medEnd;
           }
           for (let y = Math.max(minY, sMin - 1); y <= Math.min(maxY, eMax + 1); y++) winMask[y * w + x] = 1;
         }
 
+        // Маска фар и решётки радиатора с жёсткой защитой передней арки
         const frontW = wheels[1];
-        const lx0 = Math.max(minX, Math.floor(Math.max(minX + bw * 0.855, frontW.cx + frontW.rOuter * 0.82)));
+        const lx0 = Math.max(minX, Math.floor(Math.max(minX + bw * 0.87, frontW.cx + frontW.rOuter * 0.55)));
         const ly0 = Math.max(minY, Math.floor(minY + bh * 0.42)), ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
         for (let y = ly0; y <= ly1; y++) {
           const ny = (y - minY) / bh;
           for (let x = lx0; x <= maxX; x++) {
-            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.18) continue;
+            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.24) continue;
             const p = y * w + x;
             if (orig[p * 4 + 3] < 80) continue;
             const nx = (x - minX) / bw;
@@ -1466,7 +1479,7 @@
                 if (orig[q * 4 + 3] < 80) continue;
                 const l = lumArr[q]; if (l < lo) lo = l; if (l > hi) hi = l;
               }
-            const inHeadlightBand = ny >= 0.43 && ny <= 0.63 && nx >= 0.86;
+            const inHeadlightBand = ny >= 0.43 && ny <= 0.62 && nx >= 0.88;
             const inGrilleEdge = nx >= 0.945 && ny >= 0.45 && ny <= 0.78;
             if (bodyL > 0.38) {
               if (inHeadlightBand && (hi - lo) > 0.27 && lo < bodyL * 0.48) lampMask[p] = 1;
@@ -1478,11 +1491,11 @@
         for (let y = ly0 + 1; y < ly1; y++) {
           const ny = (y - minY) / bh;
           for (let x = lx0 + 1; x < maxX; x++) {
-            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.18) continue;
+            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.24) continue;
             const p = y * w + x;
             if (lampMask[p] || orig[p * 4 + 3] < 80) continue;
             const nx = (x - minX) / bw;
-            if (ny > 0.64 && nx < 0.945) continue;
+            if (ny > 0.63 && nx < 0.945) continue;
             if (lampMask[p - 1] || lampMask[p + 1] || lampMask[p - w] || lampMask[p + w]) {
               if (lumArr[p] < bodyL * 0.84 || lumArr[p] > 0.92 || nx > 0.945) nextLamp[p] = 1;
             }
@@ -1594,11 +1607,12 @@
         const rx0 = Math.max(minX, Math.floor(wl.cx - wl.rRim)), rx1 = Math.min(maxX, Math.ceil(wl.cx + wl.rRim));
         const ry0 = Math.max(minY, Math.floor(wl.cy - wl.rRim)), ry1 = Math.min(maxY, Math.ceil(wl.cy + wl.rRim));
         for (let y = ry0; y <= ry1; y += 2) for (let x = rx0; x <= rx1; x += 2) {
-          if (Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim * 0.98) continue;
-          const idx = (y * w + x) * 4;
+          const p = y * w + x;
+          if (extMask[p] || Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim) continue;
+          const idx = p * 4;
           if (orig[idx + 3] < 160) continue;
           const [, , pv, chroma] = rgbToHsv(orig[idx] / 255, orig[idx + 1] / 255, orig[idx + 2] / 255);
-          if (pv > 0.18 && chroma < 0.14) rimVals.push(pv);
+          if (pv > 0.20 && chroma < 0.14) rimVals.push(pv);
         }
       }
       rimVals.sort((a, b) => a - b);
@@ -1607,17 +1621,20 @@
 
       for (let wi = 0; wi < wheels.length; wi++) {
         const wl = wheels[wi], rad = wl.rRim;
-        const pvLo = wl.exactRim ? 0.19 : 0.12, pvHi = wl.exactRim ? 0.29 : 0.23;
-        const rx0 = Math.max(minX, Math.floor(wl.cx - rad * 1.06)), rx1 = Math.min(maxX, Math.ceil(wl.cx + rad * 1.06));
-        const ry0 = Math.max(minY, Math.floor(wl.cy - rad * 1.06)), ry1 = Math.min(maxY, Math.ceil(wl.cy + rad * 1.06));
+        const pvLo = rimBaseV > 0.36 ? 0.25 : 0.14;
+        const pvHi = rimBaseV > 0.36 ? 0.37 : 0.24;
+        const rx0 = Math.max(minX, Math.floor(wl.cx - rad * 1.04)), rx1 = Math.min(maxX, Math.ceil(wl.cx + rad * 1.04));
+        const ry0 = Math.max(minY, Math.floor(wl.cy - rad * 1.04)), ry1 = Math.min(maxY, Math.ceil(wl.cy + rad * 1.04));
         for (let y = ry0; y <= ry1; y++) for (let x = rx0; x <= rx1; x++) {
+          const p = y * w + x;
+          if (extMask[p]) continue;
           const dist = Math.hypot(x - wl.cx, y - wl.cy);
-          if (dist > rad * 1.05) continue;
-          const idx = (y * w + x) * 4;
-          if (orig[idx + 3] < 100) continue;
+          if (dist > rad * 1.03) continue;
+          const idx = p * 4;
+          if (orig[idx + 3] < 120) continue;
           const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
           const [ph, , pv, chroma] = rgbToHsv(r, g, b);
-          let mask = (1 - smoothstep(rad * 0.93, rad * 1.05, dist)) * smoothstep(pvLo, pvHi, pv);
+          let mask = (1 - smoothstep(rad * 0.94, rad * 1.03, dist)) * smoothstep(pvLo, pvHi, pv);
           if (mask <= 0.01) continue;
           const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
           if (redLead > 0.09) mask *= 1 - smoothstep(0.09, 0.18, redLead);
@@ -1786,7 +1803,6 @@
     }
   }
 
-  /* === ПОЛНЫЙ СБРОС СОСТОЯНИЯ ЗАЕЗДА (ПРИ СМЕНЕ АВТО ИЛИ ПРИВОДА) === */
   function resetRaceState() {
     state.raceRunId++;
     stopBurn();
@@ -1795,46 +1811,21 @@
     state.timers = [];
     soundEngine.stopAll();
 
-    state.phase = 'idle';
-    state.greenAt = 0;
-    state.dist = 0;
-    state.speedKmh = 0;
-    state.gear = 1;
-    state.maxGears = getActiveGearCount();
-    state.rpm = 0.14;
-    state.temp = 25;
-    state.shiftsDone = 0;
-    state.shiftsPerfect = 0;
-    state.exhaustFlash = 0;
-    state.smoke = [];
+    state.phase = 'idle'; state.greenAt = 0; state.dist = 0; state.speedKmh = 0;
+    state.gear = 1; state.maxGears = getActiveGearCount(); state.rpm = 0.14;
+    state.temp = 25; state.shiftsDone = 0; state.shiftsPerfect = 0;
+    state.exhaustFlash = 0; state.smoke = [];
 
-    ['b1','b2','b3','bg','br'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.className = 'bulb';
-    });
-
-    const tempBar = document.getElementById('tempBar');
-    const tempLbl = document.getElementById('tempLabel');
+    ['b1','b2','b3','bg','br'].forEach(id => { const el = document.getElementById(id); if (el) el.className = 'bulb'; });
+    const tempBar = document.getElementById('tempBar'), tempLbl = document.getElementById('tempLabel');
     if (tempBar) tempBar.style.width = (25 / 110 * 100).toFixed(1) + '%';
     if (tempLbl) tempLbl.textContent = '25 °C';
 
-    const hudSpeed = document.getElementById('hudSpeed');
-    const hudDist = document.getElementById('hudDist');
-    const hudGear = document.getElementById('hudGear');
-    const hudTime = document.getElementById('hudTime');
-    const rpmBar = document.getElementById('rpmBar');
-    const shiftBtn = document.getElementById('shiftBtn');
-    const statusEl = document.getElementById('raceStatus');
-    const reasonsEl = document.getElementById('rewardReasons');
-
-    if (hudSpeed) hudSpeed.textContent = '0 км/ч';
-    if (hudDist) hudDist.textContent = '0 м';
-    if (hudGear) hudGear.textContent = 'N';
-    if (hudTime) hudTime.textContent = '0.000';
-    if (rpmBar) rpmBar.style.width = '12%';
-    if (shiftBtn) { shiftBtn.classList.add('hidden'); shiftBtn.classList.remove('shift-hot'); }
-    if (statusEl) statusEl.textContent = 'Прогрейте шины и нажмите «СТАРТ ЁЛКИ»';
-    if (reasonsEl) reasonsEl.textContent = '';
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('hudSpeed', '0 км/ч'); setTxt('hudDist', '0 м'); setTxt('hudGear', 'N'); setTxt('hudTime', '0.000');
+    setTxt('raceStatus', 'Прогрейте шины и нажмите «СТАРТ ЁЛКИ»'); setTxt('rewardReasons', '');
+    const rpmBar = document.getElementById('rpmBar'); if (rpmBar) rpmBar.style.width = '12%';
+    const shiftBtn = document.getElementById('shiftBtn'); if (shiftBtn) { shiftBtn.classList.add('hidden'); shiftBtn.classList.remove('shift-hot'); }
 
     updateShiftIndicators(false);
     drawStrip();
@@ -1897,8 +1888,7 @@
     const prevCarId = state.currentCar ? String(state.currentCar.ID) : '';
     const carChanged = prevCarId !== String(car.ID);
 
-    state.currentCar = car;
-    state.paintDraft = getCarPaint(car.ID);
+    state.currentCar = car; state.paintDraft = getCarPaint(car.ID);
     const drives = String(car.Drivetrain || 'RWD').split('/').map(s => s.trim()).filter(Boolean);
     const prefDrive = (!carChanged && drives.includes(state.selectedDrive)) ? state.selectedDrive : drives[0];
     setSelect(document.getElementById('carDriveSelect'), drives.map(d => ({ value:d, label:d })), prefDrive);
@@ -1907,19 +1897,13 @@
     document.getElementById('carMeta').value = `${car.BaseHP || '—'} л.с. • ${car.BaseWeightKg || '—'} кг`;
     renderGaragePaintSummary();
 
-    if (carChanged) {
-      resetRaceState();
-      loadSprite(car);
-    } else if (!state.carImg && car.PhotoURL) {
-      loadSprite(car);
-    }
-    renderShop();
-    drawStrip();
+    if (carChanged) { resetRaceState(); loadSprite(car); }
+    else if (!state.carImg && car.PhotoURL) { loadSprite(car); }
+    renderShop(); drawStrip();
   }
   function onDriveChange() {
     state.selectedDrive = document.getElementById('carDriveSelect').value;
-    resetRaceState();
-    renderShop();
+    resetRaceState(); renderShop();
   }
 
   function loadImageUrl(url, ms = 7000, useCors = false) {
@@ -2217,8 +2201,7 @@
       document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
       state.phase = 'idle'; soundEngine.playTreeBeep('red'); soundEngine.coastDown(); return;
     }
-    const runId = ++state.raceRunId;
-    const runCarId = String(state.currentCar.ID);
+    const runId = ++state.raceRunId, runCarId = String(state.currentCar.ID);
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
     state.phase = 'racing'; state.etStart = performance.now(); state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
     soundEngine.startEngine(prof);
