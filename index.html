@@ -2753,13 +2753,13 @@ function drawWheelSpinOverlay(ctx, rect, angle, speedKmh) {
   const r = Math.max(7, baseR * (ov?.rMul ?? 1));
 
   // Ось колеса: берем центр по геометрии rect и не даем уйти ниже groundY
-  const groundY = Number.isFinite(rect.groundY) ? rect.groundY : (rect.y + rect.h);
-  const wheelCenterY = rect.y + rect.h * 0.77;
-  const y = ov?.y != null
+ const groundY = Number.isFinite(rect.groundY) ? rect.groundY : (rect.y + rect.h);
+const wheelR = Math.min(rect.h * 0.165, rect.w * 0.088);
+const y = ov?.y != null ? rect.y + rect.h * ov.y : (groundY - wheelR * 1.15);
     ? rect.y + rect.h * ov.y
     : Math.min(groundY - r * 0.92, wheelCenterY);
 
-  const xRatios = ov?.x ?? [0.225, 0.79];
+const xRatios = ov?.x ?? [0.255, 0.805];
   const wheelsX = [rect.x + rect.w * xRatios[0], rect.x + rect.w * xRatios[1]];
 
   const safeAngle = Number.isFinite(angle) ? angle : 0;
