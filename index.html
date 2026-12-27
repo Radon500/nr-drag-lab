@@ -88,27 +88,14 @@
     .profile-bal { font-size:10px; font-weight:800; color:var(--warn); white-space:nowrap; font-variant-numeric:tabular-nums; }
     .profile-chev { font-size:14px; color:#7e8799; font-weight:700; line-height:1; }
 
-    @media (max-width: 400px) {
-      .header { padding:8px 8px; }
-      .nr-emblem { padding:3px 6px 2px; }
-      .nr-emblem span { font-size:13px; letter-spacing:0.4px; }
-      .brand-sub { font-size:8px; letter-spacing:1.2px; }
-      .icon-btn { width:31px; height:34px; font-size:13px; }
-      .faq-btn { height:34px; padding:0 7px; font-size:10px; }
-      .profile-btn { height:34px; max-width:128px; padding:3px 6px 3px 4px; gap:5px; }
-      .profile-ava { width:22px; height:22px; font-size:10px; }
-      .profile-nick { max-width:74px; font-size:10.5px; }
-      .profile-bal { font-size:9.5px; }
-    }
-
     .modal-backdrop {
       position:fixed; inset:0; z-index:999; background:rgba(4,6,10,0.78); backdrop-filter:blur(4px);
-      display:flex; align-items:center; justify-content:center; padding:14px;
+      display:flex; align-items:center; justify-content:center; padding:12px;
     }
     .modal-card {
-      width:100%; max-width:460px; max-height:88vh; overflow-y:auto;
+      width:100%; max-width:480px; max-height:90vh; overflow-y:auto;
       background:linear-gradient(180deg, #1b202b 0%, #12151e 100%);
-      border:1px solid #343b4d; border-radius:18px; padding:15px;
+      border:1px solid #343b4d; border-radius:18px; padding:14px;
       box-shadow:0 18px 48px rgba(0,0,0,0.7);
     }
     .modal-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
@@ -131,19 +118,80 @@
       border:1px solid rgba(250,204,21,0.28);
     }
     .cab-bal-val { font-size:18px; font-weight:900; color:var(--warn); font-variant-numeric:tabular-nums; }
-    .cab-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:10px; }
-    .cab-stat { background:#0c0f15; border:1px solid #262c3a; border-radius:11px; padding:8px 5px; text-align:center; }
+    .cab-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+    .cab-stat { background:#0c0f15; border:1px solid #262c3a; border-radius:11px; padding:7px 4px; text-align:center; }
     .cab-stat-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; font-weight:700; }
-    .cab-stat-val { font-size:14px; font-weight:900; margin-top:3px; font-variant-numeric:tabular-nums; }
-    .cab-section { background:#0d1017; border:1px solid #252b38; border-radius:12px; padding:10px 11px; margin-bottom:10px; }
-    .cab-sec-title { font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:7px; letter-spacing:.5px; }
+    .cab-stat-val { font-size:13px; font-weight:900; margin-top:3px; font-variant-numeric:tabular-nums; }
+    .cab-section { background:#0d1017; border:1px solid #252b38; border-radius:12px; padding:10px 10px; margin-bottom:10px; }
+    .cab-sec-title { display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:7px; letter-spacing:.5px; }
     .cab-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; font-size:12px; border-bottom:1px solid rgba(255,255,255,0.05); }
     .cab-row:last-child { border-bottom:none; }
     .cab-row span:first-child { color:var(--muted); }
     .cab-row strong { color:#fff; text-align:right; }
+    .cab-runs-scroll { max-height:245px; overflow-y:auto; padding-right:2px; }
     .ach-wrap { display:flex; flex-wrap:wrap; gap:6px; }
     .ach-chip { padding:4px 8px; border-radius:8px; font-size:11px; font-weight:700; background:rgba(34,197,94,0.14); color:#86efac; border:1px solid rgba(34,197,94,0.35); }
     .cab-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+
+    /* === КАРТОЧКИ ТЕЛЕМЕТРИИ (ТОП-32 И ЛИЧНЫЙ КАБИНЕТ) === */
+    .tl-head {
+      display:grid; grid-template-columns:minmax(0, 1.45fr) 54px 62px 62px; gap:6px; align-items:end;
+      padding:2px 10px 7px; font-size:10px; font-weight:800; color:#9ba3b4; line-height:1.25;
+      border-bottom:1px solid rgba(255,255,255,0.07); margin-bottom:7px;
+    }
+    .tl-head-col { text-align:right; }
+    .tl-list { display:flex; flex-direction:column; gap:6px; }
+    .tl-card {
+      display:grid; grid-template-columns:minmax(0, 1.45fr) 54px 62px 62px; gap:6px; align-items:center;
+      background:#151822; border:1px solid #262c3a; border-radius:12px; padding:8px 10px;
+    }
+    .tl-card.me { background:rgba(225,29,46,0.13); border-color:rgba(225,29,46,0.48); }
+    .tl-card.compact { background:#131722; padding:7px 8px; border-radius:10px; }
+    .tl-head.compact { padding:0 8px 6px; font-size:9.5px; margin-bottom:6px; }
+    .tl-left { min-width:0; }
+    .tl-top { display:flex; align-items:center; gap:5px; min-width:0; }
+    .tl-rank {
+      font-size:12px; font-weight:900; font-style:italic; color:#facc15;
+      min-width:18px; flex:0 0 auto; font-variant-numeric:tabular-nums;
+    }
+    .tl-rank.silver { color:#e2e8f0; }
+    .tl-rank.bronze { color:#f97316; }
+    .tl-rank.dim { color:#94a3b8; font-style:normal; font-size:11px; }
+    .tl-nick {
+      font-size:12.5px; font-weight:800; color:#fff;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .tl-car {
+      font-size:11px; color:#cbd5e1; margin-top:3px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .tl-submeta { font-size:10px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tl-col { text-align:right; font-variant-numeric:tabular-nums; line-height:1.32; }
+    .tl-v1 { font-size:12px; font-weight:800; color:#f8fafc; white-space:nowrap; }
+    .tl-v2 { font-size:11px; font-weight:600; color:#94a3b8; white-space:nowrap; margin-top:2px; }
+    .tl-v1.et-hi { color:#fff; }
+    .tl-empty { text-align:center; padding:16px 8px; font-size:12px; color:var(--muted); }
+
+    @media (max-width: 400px) {
+      .header { padding:8px 8px; }
+      .nr-emblem { padding:3px 6px 2px; }
+      .nr-emblem span { font-size:13px; letter-spacing:0.4px; }
+      .brand-sub { font-size:8px; letter-spacing:1.2px; }
+      .icon-btn { width:31px; height:34px; font-size:13px; }
+      .faq-btn { height:34px; padding:0 7px; font-size:10px; }
+      .profile-btn { height:34px; max-width:128px; padding:3px 6px 3px 4px; gap:5px; }
+      .profile-ava { width:22px; height:22px; font-size:10px; }
+      .profile-nick { max-width:74px; font-size:10.5px; }
+      .profile-bal { font-size:9.5px; }
+
+      .tl-head, .tl-card { grid-template-columns:minmax(0, 1.35fr) 46px 53px 54px; gap:4px; }
+      .tl-card { padding:7px 8px; }
+      .tl-head { padding:2px 8px 6px; font-size:9.5px; }
+      .tl-nick { font-size:11.5px; }
+      .tl-car { font-size:10.5px; }
+      .tl-v1 { font-size:11px; }
+      .tl-v2 { font-size:10px; }
+    }
 
     .faq-item { background:#0d1017; border:1px solid #252b38; border-radius:12px; margin-bottom:8px; overflow:hidden; }
     .faq-item[open] { border-color:#3a4357; }
@@ -257,20 +305,9 @@
     .controls-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
     .chl { padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
     .chl-rew { color:var(--ok); font-weight:800; font-size:12px; }
-    table { width:100%; border-collapse:collapse; font-size:12px; }
-    th, td { padding:8px 5px; border-bottom:1px solid var(--border); text-align:left; }
-    th { color:var(--muted); text-transform:uppercase; font-size:10px; }
     .lb-head-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
     .lb-sort { width:auto; padding:6px 9px; font-size:11px; border-radius:9px; }
-    .lb-rank { width:26px; font-weight:900; color:var(--muted); text-align:center; }
-    .lb-rank.top1 { color:#facc15; }
-    .lb-rank.top2 { color:#e2e8f0; }
-    .lb-rank.top3 { color:#f97316; }
-    .lb-me { background:rgba(225,29,46,0.14); }
-    .lb-nick { font-weight:800; color:#fff; }
-    .lb-car { font-size:11px; color:var(--muted); margin-top:2px; }
-    .lb-cls { display:inline-block; margin-left:5px; padding:1px 5px; border-radius:5px; font-size:9px; background:#1f2430; color:#cbd5e1; }
-    .lb-num { font-variant-numeric:tabular-nums; font-weight:800; white-space:nowrap; }
+    .lb-cls { display:inline-block; padding:1px 5px; border-radius:5px; font-size:9px; font-weight:800; background:#232938; color:#cbd5e1; flex:0 0 auto; }
     .hidden { display:none !important; }
   </style>
 </head>
@@ -417,12 +454,14 @@
     </div>
     <div class="card">
       <div class="lb-head-row">
-        <div style="font-weight:800;">Топ-32 лучших заездов (402 м)</div>
+        <div style="font-weight:800;">Топ-32 лучших заездов (1/4 мили)</div>
         <select id="lbSort" class="lb-sort" onchange="renderLb()">
-          <option value="et">ET (402 м)</option>
-          <option value="total">Total (ET+RT)</option>
+          <option value="et">1/4 ET</option>
+          <option value="et60">60 ft</option>
+          <option value="et18">1/8 ET</option>
           <option value="rt">RT</option>
-          <option value="speed">Скорость</option>
+          <option value="speed">1/4 Скорость</option>
+          <option value="total">Total (ET+RT)</option>
           <option value="date">Свежие</option>
         </select>
       </div>
@@ -433,18 +472,23 @@
         <div class="cat-pill" onclick="setLbClass('Pro')">Pro</div>
         <div class="cat-pill" onclick="setLbClass('Unlim')">Unlim</div>
       </div>
-      <table>
-        <thead><tr><th style="text-align:center;">#</th><th>Пилот / Авто</th><th>ET</th><th id="lbDynHeader">RT</th></tr></thead>
-        <tbody id="lbBody"><tr><td colspan="4">Нет записей</td></tr></tbody>
-      </table>
+      <div class="tl-head">
+        <div>Пилот /<br>Болид</div>
+        <div class="tl-head-col">RT<br>60 ft</div>
+        <div class="tl-head-col">1/8<br>ET/Sp</div>
+        <div class="tl-head-col">1/4<br>ET/Sp</div>
+      </div>
+      <div class="tl-list" id="lbList"><div class="tl-empty">Нет записей</div></div>
     </div>
   </div>
 </div>
 
+<!-- ЛИЧНЫЙ КАБИНЕТ -->
 <div class="modal-backdrop hidden" id="cabinetModal" onclick="if(event.target.id==='cabinetModal') closeCabinet()">
   <div class="modal-card" id="cabinetBody"></div>
 </div>
 
+<!-- ОКНО FAQ -->
 <div class="modal-backdrop hidden" id="faqModal" onclick="if(event.target.id==='faqModal') closeFaq()">
   <div class="modal-card">
     <div class="modal-head">
@@ -510,12 +554,13 @@
     </details>
 
     <details class="faq-item">
-      <summary class="faq-q">🏆 Как считается Топ-32 и что такое ET / RT / Total?</summary>
+      <summary class="faq-q">🏆 Что означают RT, 60 ft, 1/8 и 1/4 в Топ-32?</summary>
       <div class="faq-a">
         <ul>
-          <li><strong>ET (Elapsed Time)</strong> — чистое время прохождения 402 метров от старта до финиша.</li>
-          <li><strong>RT (Reaction Time)</strong> — ваша реакция от включения зелёного фонаря до нажатия «ГАЗ!».</li>
-          <li><strong>Total</strong> — сумма ET + RT. В таблице Топ-32 учитывается лучший результат пилота на каждом автомобиле в выбранном классе.</li>
+          <li><strong>RT (Reaction Time)</strong> — реакция от включения зелёного фонаря до нажатия «ГАЗ!».</li>
+          <li><strong>60 ft</strong> — время прохождения первых 60 футов (18 м), показатель зацепа на старте.</li>
+          <li><strong>1/8 (ET / Sp)</strong> — время и скорость на середине трассы (201 м).</li>
+          <li><strong>1/4 (ET / Sp)</strong> — итоговое время и скорость на финише 402 метров.</li>
         </ul>
       </div>
     </details>
@@ -538,7 +583,7 @@
         <ul>
           <li><strong>Автоматический вход:</strong> открывайте приложение по кнопке из Telegram-бота (<code>/start</code>) — аккаунт подтянется сам, без логина и пароля.</li>
           <li><strong>Вход вручную:</strong> нажмите на <strong>Гость</strong> в правом верхнем углу (или внизу вкладки <strong>Гараж</strong>) и введите никнейм с паролем от 6 символов.</li>
-          <li><strong>Личный кабинет:</strong> нажмите на своё имя в шапке, чтобы посмотреть статистику, текущий сетап и достижения.</li>
+          <li><strong>Личный кабинет:</strong> нажмите на своё имя в шапке, чтобы посмотреть лучшие и последние заезды, текущий сетап и достижения.</li>
           <li><strong>Иконка на экран «Домой»:</strong> на <strong>Android</strong> — откройте ссылку в Chrome, нажмите <code>⋮</code> → <strong>«Добавить на гл. экран»</strong> (либо через <code>⋮</code> прямо внутри Mini App в Telegram); на <strong>iPhone</strong> — откройте в Safari → <strong>«Поделиться»</strong> → <strong>«На экран Домой»</strong>.</li>
         </ul>
       </div>
@@ -547,7 +592,6 @@
     <button type="button" class="btn secondary" onclick="closeFaq()">Понятно, поехали!</button>
   </div>
 </div>
-
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbx85RpH_faAPWwV7YPpb4XfEHsPn0A20g8tDfaIMLTFWKXyvgw_yiY9D52aigHu151d/exec';
   const AUTH_KEY = 'nr_drag_gh_auth_v1';
@@ -629,16 +673,16 @@
     }
 
     const presets = {
-      i4_turbo: { baseHz: 44, maxHz: 148, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5,  w1: 'sawtooth', w2: 'triangle', fMin: 220, fMax: 980,  eqHz: 210, eqDb: 4.5, drive: 2.0, subGain: 0.34, lopeHz: 11.0, lopeAmt: 0.03, turboVol: 0.09, scVol: 0,     popVol: 0.20, bovVol: 0.22, roarVol: 0.14 },
-      i4_na:    { baseHz: 45, maxHz: 142, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5,  w1: 'sawtooth', w2: 'triangle', fMin: 210, fMax: 900,  eqHz: 205, eqDb: 4.0, drive: 1.7, subGain: 0.32, lopeHz: 11.5, lopeAmt: 0.02, turboVol: 0,    scVol: 0,     popVol: 0.09, bovVol: 0,    roarVol: 0.12 },
-      i5:       { baseHz: 33, maxHz: 118, subMul: 0.5, harmMul: 1.25, harm2Mul: 2.0,  w1: 'sawtooth', w2: 'triangle', fMin: 170, fMax: 820,  eqHz: 155, eqDb: 5.0, drive: 2.4, subGain: 0.48, lopeHz: 8.5,  lopeAmt: 0.10, turboVol: 0,    scVol: 0,     popVol: 0.14, bovVol: 0,    roarVol: 0.15 },
-      v6_na:    { baseHz: 34, maxHz: 124, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'triangle', fMin: 180, fMax: 860,  eqHz: 160, eqDb: 5.0, drive: 2.5, subGain: 0.46, lopeHz: 9.2,  lopeAmt: 0.07, turboVol: 0,    scVol: 0,     popVol: 0.16, bovVol: 0,    roarVol: 0.16 },
-      v6_turbo: { baseHz: 33, maxHz: 122, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'triangle', fMin: 175, fMax: 850,  eqHz: 155, eqDb: 5.2, drive: 2.7, subGain: 0.48, lopeHz: 9.0,  lopeAmt: 0.07, turboVol: 0.085,scVol: 0,     popVol: 0.24, bovVol: 0.22, roarVol: 0.17 },
-      v8_na:    { baseHz: 25, maxHz: 92,  subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 130, fMax: 660,  eqHz: 112, eqDb: 6.5, drive: 3.2, subGain: 0.72, lopeHz: 6.2,  lopeAmt: 0.20, turboVol: 0,    scVol: 0,     popVol: 0.34, bovVol: 0,    roarVol: 0.22 },
-      v8_sc:    { baseHz: 26, maxHz: 98,  subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 140, fMax: 720,  eqHz: 115, eqDb: 6.5, drive: 3.4, subGain: 0.72, lopeHz: 6.5,  lopeAmt: 0.21, turboVol: 0,    scVol: 0.065, popVol: 0.38, bovVol: 0,    roarVol: 0.23 },
-      v8_tt:    { baseHz: 27, maxHz: 104, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 148, fMax: 780,  eqHz: 120, eqDb: 6.5, drive: 3.6, subGain: 0.74, lopeHz: 6.8,  lopeAmt: 0.20, turboVol: 0.09, scVol: 0,     popVol: 0.42, bovVol: 0.24, roarVol: 0.24 },
-      v8_fpc:   { baseHz: 37, maxHz: 152, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5,  w1: 'sawtooth', w2: 'sawtooth', fMin: 205, fMax: 1080, eqHz: 185, eqDb: 4.8, drive: 2.8, subGain: 0.44, lopeHz: 11.5, lopeAmt: 0.06, turboVol: 0,    scVol: 0,     popVol: 0.36, bovVol: 0,    roarVol: 0.20 },
-      diesel:   { baseHz: 20, maxHz: 72,  subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5,  w1: 'square',   w2: 'sawtooth', fMin: 115, fMax: 540,  eqHz: 95,  eqDb: 7.2, drive: 3.8, subGain: 0.80, lopeHz: 13.0, lopeAmt: 0.25, turboVol: 0.11, scVol: 0,     popVol: 0.12, bovVol: 0.12, roarVol: 0.18 }
+      i4_turbo: { baseHz: 44, maxHz: 148, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5, w1: 'sawtooth', w2: 'triangle', fMin: 220, fMax: 980,  eqHz: 210, eqDb: 4.5, drive: 2.0, subGain: 0.34, lopeHz: 11.0, lopeAmt: 0.03, turboVol: 0.09, scVol: 0,     popVol: 0.20, bovVol: 0.22, roarVol: 0.14 },
+      i4_na:    { baseHz: 45, maxHz: 142, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5, w1: 'sawtooth', w2: 'triangle', fMin: 210, fMax: 900,  eqHz: 205, eqDb: 4.0, drive: 1.7, subGain: 0.32, lopeHz: 11.5, lopeAmt: 0.02, turboVol: 0,    scVol: 0,     popVol: 0.09, bovVol: 0,    roarVol: 0.12 },
+      i5:       { baseHz: 33, maxHz: 118, subMul: 0.5, harmMul: 1.25, harm2Mul: 2.0, w1: 'sawtooth', w2: 'triangle', fMin: 170, fMax: 820,  eqHz: 155, eqDb: 5.0, drive: 2.4, subGain: 0.48, lopeHz: 8.5,  lopeAmt: 0.10, turboVol: 0,    scVol: 0,     popVol: 0.14, bovVol: 0,    roarVol: 0.15 },
+      v6_na:    { baseHz: 34, maxHz: 124, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0, w1: 'sawtooth', w2: 'triangle', fMin: 180, fMax: 860,  eqHz: 160, eqDb: 5.0, drive: 2.5, subGain: 0.46, lopeHz: 9.2,  lopeAmt: 0.07, turboVol: 0,    scVol: 0,     popVol: 0.16, bovVol: 0,    roarVol: 0.16 },
+      v6_turbo: { baseHz: 33, maxHz: 122, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0, w1: 'sawtooth', w2: 'triangle', fMin: 175, fMax: 850,  eqHz: 155, eqDb: 5.2, drive: 2.7, subGain: 0.48, lopeHz: 9.0,  lopeAmt: 0.07, turboVol: 0.085,scVol: 0,     popVol: 0.24, bovVol: 0.22, roarVol: 0.17 },
+      v8_na:    { baseHz: 25, maxHz: 92,  subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0, w1: 'sawtooth', w2: 'sawtooth', fMin: 130, fMax: 660,  eqHz: 112, eqDb: 6.5, drive: 3.2, subGain: 0.72, lopeHz: 6.2,  lopeAmt: 0.20, turboVol: 0,    scVol: 0,     popVol: 0.34, bovVol: 0,    roarVol: 0.22 },
+      v8_sc:    { baseHz: 26, maxHz: 98,  subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0, w1: 'sawtooth', w2: 'sawtooth', fMin: 140, fMax: 720,  eqHz: 115, eqDb: 6.5, drive: 3.4, subGain: 0.72, lopeHz: 6.5,  lopeAmt: 0.21, turboVol: 0,    scVol: 0.065, popVol: 0.38, bovVol: 0,    roarVol: 0.23 },
+      v8_tt:    { baseHz: 27, maxHz: 104, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0, w1: 'sawtooth', w2: 'sawtooth', fMin: 148, fMax: 780,  eqHz: 120, eqDb: 6.5, drive: 3.6, subGain: 0.74, lopeHz: 6.8,  lopeAmt: 0.20, turboVol: 0.09, scVol: 0,     popVol: 0.42, bovVol: 0.24, roarVol: 0.24 },
+      v8_fpc:   { baseHz: 37, maxHz: 152, subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5, w1: 'sawtooth', w2: 'sawtooth', fMin: 205, fMax: 1080, eqHz: 185, eqDb: 4.8, drive: 2.8, subGain: 0.44, lopeHz: 11.5, lopeAmt: 0.06, turboVol: 0,    scVol: 0,     popVol: 0.36, bovVol: 0,    roarVol: 0.20 },
+      diesel:   { baseHz: 20, maxHz: 72,  subMul: 0.5, harmMul: 2.0,  harm2Mul: 1.5, w1: 'square',   w2: 'sawtooth', fMin: 115, fMax: 540,  eqHz: 95,  eqDb: 7.2, drive: 3.8, subGain: 0.80, lopeHz: 13.0, lopeAmt: 0.25, turboVol: 0.11, scVol: 0,     popVol: 0.12, bovVol: 0.12, roarVol: 0.18 }
     };
 
     const p = Object.assign({ type, hasTurbo, hasSC, isDiesel, hasCam, stageGain }, presets[type] || presets.v8_na);
@@ -732,24 +776,14 @@
       outGain.gain.linearRampToValueAtTime(0.44 * profile.stageGain, now + 0.08);
       outGain.connect(comp);
 
-      const preFilter = c.createBiquadFilter();
-      preFilter.type = 'lowpass'; preFilter.Q.value = 0.75;
+      const preFilter = c.createBiquadFilter(); preFilter.type = 'lowpass'; preFilter.Q.value = 0.75;
       preFilter.frequency.setValueAtTime(profile.fMin * 1.8, now);
-
-      const shaper = c.createWaveShaper();
-      shaper.curve = makeWarmCurve(profile.drive); shaper.oversample = '2x';
-
-      const mainFilter = c.createBiquadFilter();
-      mainFilter.type = 'lowpass'; mainFilter.Q.value = 0.95;
+      const shaper = c.createWaveShaper(); shaper.curve = makeWarmCurve(profile.drive); shaper.oversample = '2x';
+      const mainFilter = c.createBiquadFilter(); mainFilter.type = 'lowpass'; mainFilter.Q.value = 0.95;
       mainFilter.frequency.setValueAtTime(profile.fMin, now);
-
-      const warmthEq = c.createBiquadFilter();
-      warmthEq.type = 'peaking'; warmthEq.frequency.setValueAtTime(profile.eqHz, now);
+      const warmthEq = c.createBiquadFilter(); warmthEq.type = 'peaking'; warmthEq.frequency.setValueAtTime(profile.eqHz, now);
       warmthEq.Q.value = 0.95; warmthEq.gain.value = profile.eqDb;
-
-      const deHarsh = c.createBiquadFilter();
-      deHarsh.type = 'highshelf'; deHarsh.frequency.value = 1050; deHarsh.gain.value = -12;
-
+      const deHarsh = c.createBiquadFilter(); deHarsh.type = 'highshelf'; deHarsh.frequency.value = 1050; deHarsh.gain.value = -12;
       const bodyGain = c.createGain(); bodyGain.gain.value = 0.68;
 
       preFilter.connect(shaper); shaper.connect(mainFilter);
@@ -772,14 +806,12 @@
       osc3.connect(g3); g3.connect(preFilter);
       subOsc.connect(subFilt); subFilt.connect(gSub); gSub.connect(outGain);
 
-      const lopeOsc = c.createOscillator(); lopeOsc.type = 'sine';
-      lopeOsc.frequency.setValueAtTime(profile.lopeHz, now);
+      const lopeOsc = c.createOscillator(); lopeOsc.type = 'sine'; lopeOsc.frequency.setValueAtTime(profile.lopeHz, now);
       const lopeGain = c.createGain(); lopeGain.gain.setValueAtTime(profile.lopeAmt * 0.55, now);
       lopeOsc.connect(lopeGain); lopeGain.connect(bodyGain.gain);
 
       const roarSrc = c.createBufferSource(); roarSrc.buffer = noiseBuf; roarSrc.loop = true;
-      const roarFilt = c.createBiquadFilter(); roarFilt.type = 'bandpass'; roarFilt.Q.value = 0.9;
-      roarFilt.frequency.setValueAtTime(180, now);
+      const roarFilt = c.createBiquadFilter(); roarFilt.type = 'bandpass'; roarFilt.Q.value = 0.9; roarFilt.frequency.setValueAtTime(180, now);
       const roarGain = c.createGain(); roarGain.gain.setValueAtTime(0.03, now);
       roarSrc.connect(roarFilt); roarFilt.connect(roarGain); roarGain.connect(outGain);
 
@@ -787,25 +819,21 @@
       if (profile.turboVol > 0) {
         turboOsc = c.createOscillator(); turboOsc.type = 'sine'; turboOsc.frequency.setValueAtTime(950, now);
         turboNoise = c.createBufferSource(); turboNoise.buffer = noiseBuf; turboNoise.loop = true;
-        turboFilt = c.createBiquadFilter(); turboFilt.type = 'bandpass'; turboFilt.Q.value = 3.8;
-        turboFilt.frequency.setValueAtTime(1250, now);
+        turboFilt = c.createBiquadFilter(); turboFilt.type = 'bandpass'; turboFilt.Q.value = 3.8; turboFilt.frequency.setValueAtTime(1250, now);
         turboGain = c.createGain(); turboGain.gain.setValueAtTime(0.0001, now);
         const tOscG = c.createGain(); tOscG.gain.value = 0.16;
         const tNoiseG = c.createGain(); tNoiseG.gain.value = 0.84;
         turboOsc.connect(tOscG); tOscG.connect(turboGain);
         turboNoise.connect(turboFilt); turboFilt.connect(tNoiseG); tNoiseG.connect(turboGain);
-        turboGain.connect(outGain);
-        turboOsc.start(now); turboNoise.start(now);
+        turboGain.connect(outGain); turboOsc.start(now); turboNoise.start(now);
       }
 
       let scOsc = null, scFilt = null, scGain = null;
       if (profile.scVol > 0) {
         scOsc = c.createOscillator(); scOsc.type = 'triangle';
-        scFilt = c.createBiquadFilter(); scFilt.type = 'bandpass'; scFilt.Q.value = 2.6;
-        scFilt.frequency.setValueAtTime(900, now);
+        scFilt = c.createBiquadFilter(); scFilt.type = 'bandpass'; scFilt.Q.value = 2.6; scFilt.frequency.setValueAtTime(900, now);
         scGain = c.createGain(); scGain.gain.setValueAtTime(0.0001, now);
-        scOsc.connect(scFilt); scFilt.connect(scGain); scGain.connect(outGain);
-        scOsc.start(now);
+        scOsc.connect(scFilt); scFilt.connect(scGain); scGain.connect(outGain); scOsc.start(now);
       }
 
       osc1.start(now); osc2.start(now); osc3.start(now); subOsc.start(now); lopeOsc.start(now); roarSrc.start(now);
@@ -834,7 +862,6 @@
 
       eng.lopeOsc.frequency.setTargetAtTime(p.lopeHz + r * 10, now, 0.05);
       eng.lopeGain.gain.setTargetAtTime(p.lopeAmt * (1 - r * 0.62), now, 0.05);
-
       eng.roarFilt.frequency.setTargetAtTime(160 + r * 520, now, 0.04);
       eng.roarGain.gain.setTargetAtTime(p.roarVol * (0.25 + load * 0.8) * (0.35 + r * 0.65), now, 0.04);
 
@@ -845,7 +872,6 @@
         eng.turboFilt.frequency.setTargetAtTime(tFreq * 1.08, now, 0.06);
         eng.turboGain.gain.setTargetAtTime(boost * p.turboVol, now, 0.06);
       }
-
       if (eng.scOsc && eng.scGain) {
         const scFreq = 540 + Math.pow(r, 1.05) * 1480;
         eng.scOsc.frequency.setTargetAtTime(scFreq, now, 0.03);
@@ -869,16 +895,11 @@
       const bp1 = c.createBiquadFilter(); bp1.type = 'bandpass'; bp1.Q.value = 1.6; bp1.frequency.setValueAtTime(520, now);
       const bp2 = c.createBiquadFilter(); bp2.type = 'bandpass'; bp2.Q.value = 2.8; bp2.frequency.setValueAtTime(780, now);
       const lfo = c.createOscillator(); lfo.frequency.value = 7.5;
-      const lfoG = c.createGain(); lfoG.gain.value = 75;
-      lfo.connect(lfoG); lfoG.connect(bp2.frequency);
-      const g1 = c.createGain(); g1.gain.value = 0.65;
-      const g2 = c.createGain(); g2.gain.value = 0.35;
-      const gain = c.createGain();
-      gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(0.11, now + 0.14);
-      src.connect(bp1); bp1.connect(g1); g1.connect(gain);
-      src.connect(bp2); bp2.connect(g2); g2.connect(gain);
-      gain.connect(comp);
-      src.start(now); lfo.start(now);
+      const lfoG = c.createGain(); lfoG.gain.value = 75; lfo.connect(lfoG); lfoG.connect(bp2.frequency);
+      const g1 = c.createGain(); g1.gain.value = 0.65; const g2 = c.createGain(); g2.gain.value = 0.35;
+      const gain = c.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(0.11, now + 0.14);
+      src.connect(bp1); bp1.connect(g1); g1.connect(gain); src.connect(bp2); bp2.connect(g2); g2.connect(gain);
+      gain.connect(comp); src.start(now); lfo.start(now);
       screech = { src, lfo, gain };
     }
 
@@ -898,37 +919,19 @@
       if (!state.soundOn) return;
       const c = ensure(); if (!c || !treeBus) return;
       const now = c.currentTime;
-
       const tone = (type, fStart, fEnd, vol, dur, delay = 0, lpHz = 0) => {
-        const t0 = now + delay;
-        const osc = c.createOscillator(), g = c.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(fStart, t0);
+        const t0 = now + delay, osc = c.createOscillator(), g = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(fStart, t0);
         if (fEnd && fEnd !== fStart) osc.frequency.linearRampToValueAtTime(fEnd, t0 + dur);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
-        g.gain.setValueAtTime(vol * 0.85, t0 + dur * 0.65);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        if (lpHz > 0) {
-          const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lpHz;
-          osc.connect(lp); lp.connect(g);
-        } else {
-          osc.connect(g);
-        }
-        g.connect(treeBus);
-        osc.start(t0); osc.stop(t0 + dur + 0.02);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+        g.gain.setValueAtTime(vol * 0.85, t0 + dur * 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        if (lpHz > 0) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lpHz; osc.connect(lp); lp.connect(g); }
+        else osc.connect(g);
+        g.connect(treeBus); osc.start(t0); osc.stop(t0 + dur + 0.02);
       };
-
-      if (kind === 'green') {
-        tone('triangle', 988, 988, 0.52, 0.34, 0);
-        tone('sine',     1480, 1480, 0.22, 0.30, 0);
-      } else if (kind === 'red') {
-        tone('sawtooth', 210, 165, 0.42, 0.17, 0, 950);
-        tone('sawtooth', 175, 130, 0.45, 0.24, 0.18, 850);
-      } else {
-        tone('triangle', 660, 660, 0.46, 0.14, 0);
-        tone('sine',     990, 990, 0.14, 0.12, 0);
-      }
+      if (kind === 'green') { tone('triangle', 988, 988, 0.52, 0.34, 0); tone('sine', 1480, 1480, 0.22, 0.30, 0); }
+      else if (kind === 'red') { tone('sawtooth', 210, 165, 0.42, 0.17, 0, 950); tone('sawtooth', 175, 130, 0.45, 0.24, 0.18, 850); }
+      else { tone('triangle', 660, 660, 0.46, 0.14, 0); tone('sine', 990, 990, 0.14, 0.12, 0); }
     }
 
     function playShift(profile, isPerfect) {
@@ -977,6 +980,68 @@
 
   function fmtNum(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function fmtRunDate(v) {
+    const ms = parseLbDateMs(v);
+    if (!ms) return '';
+    const d = new Date(ms);
+    const dd = ('0' + d.getDate()).slice(-2), mm = ('0' + (d.getMonth() + 1)).slice(-2);
+    const hh = ('0' + d.getHours()).slice(-2), mi = ('0' + d.getMinutes()).slice(-2);
+    return `${dd}.${mm} ${hh}:${mi}`;
+  }
+
+  function estimateTelemetry(et14, trap14, drivetrain, tempHit) {
+    const et = Math.max(5.2, parseLbNum(et14, 13.5));
+    let trap = parseLbNum(trap14, 0);
+    if (trap <= 0) trap = Math.max(115, Math.min(340, 2320 / Math.pow(et, 1.02)));
+    const drv = String(drivetrain || '').toUpperCase();
+    let k60 = 0.162;
+    if (drv.indexOf('AWD') !== -1 || drv.indexOf('4WD') !== -1) k60 = 0.151;
+    else if (drv.indexOf('FWD') !== -1) k60 = 0.172;
+    const coldPen = tempHit === false ? 0.08 : 0;
+    return {
+      trapSpeed: Number(trap.toFixed(2)),
+      et60ft: Number(Math.max(1.05, et * k60 + coldPen).toFixed(3)),
+      et18: Number((et * 0.646).toFixed(3)),
+      speed18: Number((trap * 0.808).toFixed(2))
+    };
+  }
+
+  function resolveTelemetry(row) {
+    const et = parseLbNum(row.ET_402, 999);
+    const rtMs = parseLbNum(row.RT_ms, 9999);
+    const est = estimateTelemetry(et < 900 ? et : 13.5, row.TrapSpeed, row.Drivetrain || '');
+    const sp14 = parseLbNum(row.TrapSpeed, 0) > 0 ? parseLbNum(row.TrapSpeed, 0) : est.trapSpeed;
+    const et60 = parseLbNum(row.ET_60ft, 0) > 0 ? parseLbNum(row.ET_60ft, 0) : est.et60ft;
+    const et18 = parseLbNum(row.ET_18, 0) > 0 ? parseLbNum(row.ET_18, 0) : est.et18;
+    const sp18 = parseLbNum(row.Speed_18, 0) > 0 ? parseLbNum(row.Speed_18, 0) : est.speed18;
+    const tot = parseLbNum(row.TotalTime, et + rtMs / 1000);
+    const dt = parseLbDateMs(row.Date);
+    return { r: row, et, rt: rtMs, tot, spd: sp14, et60, et18, sp18, dt };
+  }
+
+  function renderTelemetryCard(item, opts) {
+    const o = opts || {};
+    const rankCls = o.rankClass || '';
+    const cardCls = 'tl-card' + (o.isMe ? ' me' : '') + (o.compact ? ' compact' : '');
+    const rankHtml = o.rankText != null ? `<span class="tl-rank ${rankCls}">${escHtml(o.rankText)}</span>` : '';
+    const clsBadge = o.classTag ? `<span class="lb-cls">${escHtml(o.classTag)}</span>` : '';
+    const rtStr = item.rt < 9000 ? (item.rt / 1000).toFixed(3) : '—';
+    const ft60Str = item.et60 < 90 ? item.et60.toFixed(3) : '—';
+    const et18Str = item.et18 < 90 ? item.et18.toFixed(3) : '—';
+    const sp18Str = item.sp18 > 0 ? item.sp18.toFixed(2) : '—';
+    const et14Str = item.et < 90 ? item.et.toFixed(3) : '—';
+    const sp14Str = item.spd > 0 ? item.spd.toFixed(2) : '—';
+
+    return `<div class="${cardCls}">
+      <div class="tl-left">
+        <div class="tl-top">${rankHtml}<span class="tl-nick">${escHtml(o.title || '—')}</span>${clsBadge}</div>
+        <div class="${o.subIsMeta ? 'tl-submeta' : 'tl-car'}">${escHtml(o.subtitle || '')}</div>
+      </div>
+      <div class="tl-col"><div class="tl-v1">${rtStr}</div><div class="tl-v2">${ft60Str}</div></div>
+      <div class="tl-col"><div class="tl-v1">${et18Str}</div><div class="tl-v2">${sp18Str}</div></div>
+      <div class="tl-col"><div class="tl-v1 et-hi">${et14Str}</div><div class="tl-v2">${sp14Str}</div></div>
+    </div>`;
+  }
 
   function withTimeout(promise, ms, label) {
     let timerId;
@@ -1080,6 +1145,8 @@
     }
     return '🏅 ' + code;
   }
+
+  /* === ЛИЧНЫЙ КАБИНЕТ (ЛУЧШИЕ + ПОСЛЕДНИЕ ЗАЕЗДЫ С ПОЛНОЙ ТЕЛЕМЕТРИЕЙ) === */
   function renderCabinetModal() {
     const box = document.getElementById('cabinetBody'); if (!box) return;
     if (!state.user) {
@@ -1103,13 +1170,65 @@
     const u = state.user, isAdmin = u.Role === 'admin';
     const balTxt = isAdmin ? 'ADMIN ∞' : `${fmtNum(u.Credits)} NR`;
     const nick = String(u.Nickname || 'Пилот'), contact = u.Contact ? String(u.Contact) : String(u.UserID || '');
-    const myRuns = (state.leaderboard || []).filter(r => String(r.UserID) === String(u.UserID));
-    const bestEt = myRuns.length ? Math.min(...myRuns.map(r => parseLbNum(r.ET_402, 999))) : null;
-    const bestRt = myRuns.length ? Math.min(...myRuns.map(r => parseLbNum(r.RT_ms, 9999))) : null;
-    const bestSpd = myRuns.length ? Math.max(...myRuns.map(r => parseLbNum(r.TrapSpeed, 0))) : null;
+
+    // Лучшие заезды пилота по каждому автомобилю
+    const myLbRows = (state.leaderboard || []).filter(r => String(r.UserID) === String(u.UserID)).map(resolveTelemetry);
+    const bestByCar = new Map();
+    myLbRows.forEach(it => {
+      const key = `${it.r.Class || ''}|${it.r.CarName || ''}`;
+      const prev = bestByCar.get(key);
+      if (!prev || it.et < prev.et) bestByCar.set(key, it);
+    });
+    const bestList = Array.from(bestByCar.values()).sort((a, b) => a.et - b.et);
+
+    // Последние заезды пилота из RunsLog
+    const recentList = (Array.isArray(u.recentRuns) ? u.recentRuns : []).map(resolveTelemetry);
+    const allPool = recentList.length ? recentList.concat(bestList) : bestList;
+
+    const bestEt = allPool.length ? Math.min(...allPool.map(x => x.et)) : null;
+    const best60 = allPool.length ? Math.min(...allPool.map(x => x.et60)) : null;
+    const bestRt = allPool.length ? Math.min(...allPool.map(x => x.rt)) : null;
+    const best18 = allPool.length ? Math.min(...allPool.map(x => x.et18)) : null;
+    const bestSpd = allPool.length ? Math.max(...allPool.map(x => x.spd)) : null;
+
     const findUpName = (id, fb) => { const it = (state.upgrades || []).find(x => x.id === String(id)); return it ? it.name : fb; };
     const car = state.currentCar, carLabel = car ? `${car.Brand} ${car.Model} (${car.Class || 'Stock'})` : '—';
     const paint = getCarPaint(car ? car.ID : ''), achs = Array.isArray(u.achievements) ? u.achievements : [];
+
+    const tlHeadHtml = `<div class="tl-head compact">
+      <div>Болид /<br>Детали</div>
+      <div class="tl-head-col">RT<br>60 ft</div>
+      <div class="tl-head-col">1/8<br>ET/Sp</div>
+      <div class="tl-head-col">1/4<br>ET/Sp</div>
+    </div>`;
+
+    const bestHtml = bestList.length
+      ? tlHeadHtml + `<div class="tl-list cab-runs-scroll">` + bestList.map((it, idx) =>
+          renderTelemetryCard(it, {
+            compact: true,
+            rankText: '#' + (idx + 1),
+            rankClass: idx === 0 ? '' : (idx === 1 ? 'silver' : (idx === 2 ? 'bronze' : 'dim')),
+            title: it.r.CarName || '—',
+            classTag: it.r.Class || '',
+            subtitle: fmtRunDate(it.r.Date) || 'Личный рекорд',
+            subIsMeta: true
+          })
+        ).join('') + `</div>`
+      : '<div class="shop-meta">Пока нет рекордов — выполните первый заезд на 402 м.</div>';
+
+    const recentHtml = recentList.length
+      ? tlHeadHtml + `<div class="tl-list cab-runs-scroll">` + recentList.map((it, idx) =>
+          renderTelemetryCard(it, {
+            compact: true,
+            rankText: String(idx + 1),
+            rankClass: 'dim',
+            title: it.r.CarName || '—',
+            classTag: it.r.Class || '',
+            subtitle: fmtRunDate(it.r.Date) + (it.r.Earned ? ` • +${it.r.Earned} NR` : ''),
+            subIsMeta: true
+          })
+        ).join('') + `</div>`
+      : '<div class="shop-meta">История последних заездов появится после первого финиша.</div>';
 
     box.innerHTML = `
       <div class="modal-head">
@@ -1120,15 +1239,29 @@
       </div>
       <div class="cab-balance">
         <div><div style="font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:800;">Баланс пилота</div><div class="cab-bal-val">${balTxt}</div></div>
-        <span class="badge ok">Рекордов: ${myRuns.length}</span>
+        <span class="badge ok">Авто в топе: ${bestList.length}</span>
       </div>
       <div class="cab-grid">
-        <div class="cab-stat"><div class="cab-stat-lbl">Лучший ET</div><div class="cab-stat-val">${bestEt !== null ? bestEt.toFixed(3) + ' с' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Лучший 1/4</div><div class="cab-stat-val">${bestEt !== null ? bestEt.toFixed(3) + ' с' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Лучший 60 ft</div><div class="cab-stat-val">${best60 !== null ? best60.toFixed(3) + ' с' : '—'}</div></div>
         <div class="cab-stat"><div class="cab-stat-lbl">Лучший RT</div><div class="cab-stat-val">${bestRt !== null ? (bestRt / 1000).toFixed(3) + ' с' : '—'}</div></div>
-        <div class="cab-stat"><div class="cab-stat-lbl">Макс. скор.</div><div class="cab-stat-val">${bestSpd ? Math.round(bestSpd) + ' км/ч' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Лучший 1/8</div><div class="cab-stat-val">${best18 !== null ? best18.toFixed(3) + ' с' : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Макс. скор.</div><div class="cab-stat-val">${bestSpd ? bestSpd.toFixed(1) : '—'}</div></div>
+        <div class="cab-stat"><div class="cab-stat-lbl">Заездов</div><div class="cab-stat-val">${recentList.length || bestList.length}</div></div>
       </div>
+
       <div class="cab-section">
-        <div class="cab-sec-title">Текущий сетап</div>
+        <div class="cab-sec-title"><span>🏆 Лучшие заезды</span><span>${bestList.length}</span></div>
+        ${bestHtml}
+      </div>
+
+      <div class="cab-section">
+        <div class="cab-sec-title"><span>⏱ Последние заезды</span><span>${recentList.length}</span></div>
+        ${recentHtml}
+      </div>
+
+      <div class="cab-section">
+        <div class="cab-sec-title"><span>Текущий сетап</span></div>
         <div class="cab-row"><span>Автомобиль</span><strong>${escHtml(carLabel)}</strong></div>
         <div class="cab-row"><span>Мотор</span><strong>${escHtml(findUpName(u.EngSwap, 'Заводской мотор'))}</strong></div>
         <div class="cab-row"><span>КПП</span><strong>${escHtml(findUpName(u.TransID, 'Заводская КПП'))}</strong></div>
@@ -1136,10 +1269,12 @@
         <div class="cab-row"><span>Подвеска</span><strong>${escHtml(findUpName(u.Drop, 'Штатная'))}</strong></div>
         <div class="cab-row"><span>Покраска</span><strong>${escHtml(paint.body.name || 'Сток')} / ${escHtml(paint.rims.name || 'Сток')}</strong></div>
       </div>
+
       <div class="cab-section">
-        <div class="cab-sec-title">Достижения (${achs.length})</div>
+        <div class="cab-sec-title"><span>Достижения</span><span>${achs.length}</span></div>
         ${achs.length ? `<div class="ach-wrap">${achs.map(c => `<span class="ach-chip">${escHtml(getAchLabel(c))}</span>`).join('')}</div>` : '<div class="shop-meta">Пока нет наград — выполняйте челленджи во вкладке «Топ / Задачи».</div>'}
       </div>
+
       <div class="cab-actions">
         <button type="button" class="btn secondary" style="margin-top:0;padding:10px;font-size:12px;" onclick="closeCabinet(); openPaintBooth();">🎨 В покрасочную</button>
         <button type="button" class="btn" style="margin-top:0;padding:10px;font-size:12px;" onclick="doLogout()">Выйти из профиля</button>
@@ -1547,7 +1682,6 @@
           lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
-        // Поиск точной подоконной линии по резкому скачку яркости (стекло -> хром/кромка двери)
         const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
         const darkWinThresh = bodyL > 0.38 ? Math.min(0.36, bodyL * 0.48) : 0.16;
@@ -1575,7 +1709,6 @@
             if (orig[p * 4 + 3] < 100) break;
             const lv = lumArr[p];
             const prev2 = (y >= winStart + 2) ? lumArr[(y - 2) * w + x] : lumArr[(y - 1) * w + x];
-            // Останавливаемся ровно на ярком хроме или резком переходе стекло -> дверь
             if (lv >= beltBright) break;
             if (y >= winStart + 3 && lv >= stepMin && (lv - prev2) > 0.13) break;
             winEnd = y;
@@ -1583,7 +1716,6 @@
           if (winEnd > winStart + 2) { colWinStart[x] = winStart; colWinEnd[x] = winEnd; }
         }
 
-        // Медианное выравнивание нижней границы стёкол
         for (let x = gx0Px; x <= gx1Px; x++) {
           if (colWinStart[x] === -1) continue;
           const sMin = colWinStart[x];
@@ -1767,10 +1899,7 @@
         }
       }
 
-      outerVals.sort((a, b) => a - b);
-      brightRimVals.sort((a, b) => a - b);
-      darkSpokeVals.sort((a, b) => a - b);
-
+      outerVals.sort((a, b) => a - b); brightRimVals.sort((a, b) => a - b); darkSpokeVals.sort((a, b) => a - b);
       const outerBrightRatio = outerTotal ? (outerBright / outerTotal) : 0.5;
       const outerMedV = outerVals.length ? outerVals[Math.floor(outerVals.length * 0.55)] : 0.45;
       const isDarkWheel = outerBrightRatio < 0.30 && outerMedV < 0.29;
@@ -1800,20 +1929,17 @@
             mask *= smoothstep(0.035, 0.08, pv);
             if (dist > rad * 0.24 && dist < rad * 0.78) {
               let sumV = 0, nCnt = 0;
-              for (let yy = Math.max(minY, y - 1); yy <= Math.min(maxY, y + 1); yy++) {
+              for (let yy = Math.max(minY, y - 1); yy <= Math.min(maxY, y + 1); yy++)
                 for (let xx = Math.max(minX, x - 1); xx <= Math.min(maxX, x + 1); xx++) {
                   const qi = (yy * w + xx) * 4;
-                  sumV += Math.max(orig[qi], orig[qi + 1], orig[qi + 2]) / 255;
-                  nCnt++;
+                  sumV += Math.max(orig[qi], orig[qi + 1], orig[qi + 2]) / 255; nCnt++;
                 }
-              }
               const avgV = nCnt ? (sumV / nCnt) : pv;
               mask *= 1 - smoothstep(0.115, 0.165, pv);
               mask *= 1 - smoothstep(0.125, 0.175, avgV);
             }
           } else {
-            const pvLo = dist > rad * 0.84 ? 0.35 : 0.27;
-            const pvHi = dist > rad * 0.84 ? 0.46 : 0.39;
+            const pvLo = dist > rad * 0.84 ? 0.35 : 0.27, pvHi = dist > rad * 0.84 ? 0.46 : 0.39;
             mask *= smoothstep(pvLo, pvHi, pv);
           }
           if (mask <= 0.01) continue;
@@ -2393,7 +2519,7 @@
     soundEngine.startEngine(prof);
     const st = getBuildStats(), pw = st.hp / st.weight, tempHit = state.temp >= 65 && state.temp <= 85;
     state.targetEt = Math.max(5.65, (15.8 - pw * 17.5 - st.bonusEt) + (tempHit ? 0 : 0.35) + Math.random() * 0.16);
-    state.targetTrap = Math.round(145 + pw * 230 + st.bonusEt * 18);
+    state.targetTrap = Number((145 + pw * 230 + st.bonusEt * 18 + (Math.random() - 0.5) * 3).toFixed(2));
     const isMT = document.getElementById('driveMode').value === 'MT';
     document.getElementById('shiftBtn').classList.toggle('hidden', !isMT);
     document.getElementById('raceStatus').textContent = isMT ? 'Разгон! Переключайте в зелёной зоне RPM' : 'Полный газ к финишу 402 м!';
@@ -2448,17 +2574,24 @@
     document.getElementById('shiftBtn').classList.add('hidden');
     document.getElementById('shiftBtn').classList.remove('shift-hot');
     updateShiftIndicators(false);
+
     const et = Number(state.targetEt.toFixed(3));
+    const tel = estimateTelemetry(et, state.targetTrap, state.selectedDrive, tempHit);
     const shiftsPct = isMT && state.shiftsTotal > 0 ? Math.min(100, Math.round((state.shiftsPerfect / state.shiftsTotal) * 100)) : 0;
-    document.getElementById('raceStatus').textContent = `Финиш! ET ${et.toFixed(3)} с • RT ${(state.rtMs / 1000).toFixed(3)} с${isMT ? ` • Перекл. ${shiftsPct}%` : ''}`;
+    document.getElementById('raceStatus').textContent =
+      `1/4: ${et.toFixed(3)} с (${tel.trapSpeed.toFixed(1)} км/ч) • 60ft: ${tel.et60ft.toFixed(3)} • RT: ${(state.rtMs / 1000).toFixed(3)}${isMT ? ` • MT ${shiftsPct}%` : ''}`;
+
     if (state.user && state.sessionToken) {
       const res = await apiPost({
         action:'saveRun', userId:state.user.UserID, sessionToken:state.sessionToken, nickname:state.user.Nickname,
-        carId:runCarId, drivetrain:state.selectedDrive, rt:state.rtMs, et, trapSpeed:state.targetTrap,
+        carId:runCarId, drivetrain:state.selectedDrive, rt:state.rtMs, et,
+        trapSpeed:tel.trapSpeed, et60ft:tel.et60ft, et18:tel.et18, speed18:tel.speed18,
         tempHit, driveMode:isMT ? 'MT' : 'AT', shiftsPerfect:state.shiftsPerfect, shiftsPct
       });
       if (res && res.ok) {
-        state.user.Credits = res.credits; saveAuth(state.user, state.sessionToken);
+        state.user.Credits = res.credits;
+        if (Array.isArray(res.recentRuns)) state.user.recentRuns = res.recentRuns;
+        saveAuth(state.user, state.sessionToken);
         if (runId === state.raceRunId && state.currentCar && String(state.currentCar.ID) === runCarId) {
           document.getElementById('rewardReasons').textContent = res.reasons && res.reasons.length ? `+${res.earned} NR (${res.reasons.join(', ')})` : '0 NR';
         }
@@ -2482,8 +2615,7 @@
     const worldOffset = state.dist * pxPerMeter;
     const sprite = state.paintedImg || state.carImg;
 
-    const maxCarW = Math.min(188, W * 0.48);
-    const maxCarH = 74;
+    const maxCarW = Math.min(188, W * 0.48), maxCarH = 74;
     let sx = 0, sy = 0, cropW = maxCarW, cropH = 58, dw = maxCarW, dh = 58, tireOffset = 56;
     if (sprite) {
       const sw = sprite.naturalWidth || sprite.width || 190, sh = sprite.naturalHeight || sprite.height || 88;
@@ -2539,7 +2671,7 @@
 
     const markers = [
       { m: 0, label: 'START', isStart: true }, { m: 18, label: '60 FT' },
-      { m: 100, label: '100 M' }, { m: 200, label: '200 M' },
+      { m: 100, label: '100 M' }, { m: 201, label: '1/8 MI' },
       { m: 300, label: '300 M' }, { m: 402, label: '402 M', isFinish: true }
     ];
     ctx.font = 'bold 9px -apple-system, sans-serif'; ctx.textAlign = 'center';
@@ -2591,33 +2723,54 @@
     document.querySelectorAll('#lbClassBar .cat-pill').forEach((el, i) => el.classList.toggle('active', list[i] === cls));
     renderLb();
   }
+
   function renderLb() {
-    const tbody = document.getElementById('lbBody'), sortBy = document.getElementById('lbSort').value;
-    const headMap = { et:'RT', total:'Total', rt:'RT', speed:'Км/ч', date:'Дата' };
-    document.getElementById('lbDynHeader').textContent = headMap[sortBy] || 'RT';
+    const listEl = document.getElementById('lbList'); if (!listEl) return;
+    const sortBy = document.getElementById('lbSort').value;
     const rows = (state.leaderboard || []).filter(r => state.lbClass === 'ALL' || String(r.Class || '') === state.lbClass);
     const bestByCar = new Map();
     rows.forEach(r => {
       const key = `${r.UserID || r.Nickname}|${r.Class || ''}|${r.CarName || ''}`;
-      const et = parseLbNum(r.ET_402, 999), rt = parseLbNum(r.RT_ms, 9999);
-      const tot = parseLbNum(r.TotalTime, et + rt / 1000), spd = parseLbNum(r.TrapSpeed, 0), dt = parseLbDateMs(r.Date);
+      const it = resolveTelemetry(r);
       const prev = bestByCar.get(key);
-      const better = !prev || (sortBy==='total'?tot<prev.tot : sortBy==='rt'?rt<prev.rt : sortBy==='speed'?spd>prev.spd : sortBy==='date'?dt>prev.dt : et<prev.et);
-      if (better) bestByCar.set(key, { r, et, rt, tot, spd, dt });
+      const better = !prev || (
+        sortBy === 'total' ? it.tot < prev.tot :
+        sortBy === 'rt'    ? it.rt  < prev.rt  :
+        sortBy === 'et60'  ? it.et60 < prev.et60 :
+        sortBy === 'et18'  ? it.et18 < prev.et18 :
+        sortBy === 'speed' ? it.spd > prev.spd :
+        sortBy === 'date'  ? it.dt  > prev.dt  :
+        it.et < prev.et
+      );
+      if (better) bestByCar.set(key, it);
     });
+
     const sorted = Array.from(bestByCar.values()).sort((a, b) =>
-      sortBy==='total'?a.tot-b.tot : sortBy==='rt'?a.rt-b.rt : sortBy==='speed'?b.spd-a.spd : sortBy==='date'?b.dt-a.dt : a.et-b.et
+      sortBy === 'total' ? a.tot - b.tot :
+      sortBy === 'rt'    ? a.rt - b.rt :
+      sortBy === 'et60'  ? a.et60 - b.et60 :
+      sortBy === 'et18'  ? a.et18 - b.et18 :
+      sortBy === 'speed' ? b.spd - a.spd :
+      sortBy === 'date'  ? b.dt - a.dt :
+      a.et - b.et
     ).slice(0, 32);
-    if (!sorted.length) { tbody.innerHTML = '<tr><td colspan="4">Нет записей</td></tr>'; return; }
+
+    if (!sorted.length) { listEl.innerHTML = '<div class="tl-empty">Нет записей</div>'; return; }
     const myId = state.user ? String(state.user.UserID) : '';
-    tbody.innerHTML = sorted.map((it, i) => {
-      const rank = i + 1, rc = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
-      const dyn = sortBy==='total'?it.tot.toFixed(3) : sortBy==='speed'?`${Math.round(it.spd)} км/ч` : sortBy==='date'?new Date(it.dt||Date.now()).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}) : (it.rt/1000).toFixed(3);
-      return `<tr class="${myId && String(it.r.UserID)===myId ? 'lb-me' : ''}"><td class="lb-rank ${rc}">${rank}</td>
-        <td><div class="lb-nick">${escHtml(it.r.Nickname||'—')}<span class="lb-cls">${escHtml(it.r.Class||'')}</span></div><div class="lb-car">${escHtml(it.r.CarName||'')}</div></td>
-        <td class="lb-num">${it.et.toFixed(3)}</td><td class="lb-num">${dyn}</td></tr>`;
+    listEl.innerHTML = sorted.map((it, i) => {
+      const rank = i + 1;
+      const rc = rank === 1 ? '' : (rank === 2 ? 'silver' : (rank === 3 ? 'bronze' : 'dim'));
+      return renderTelemetryCard(it, {
+        isMe: Boolean(myId && String(it.r.UserID) === myId),
+        rankText: String(rank),
+        rankClass: rc,
+        title: it.r.Nickname || '—',
+        classTag: it.r.Class || '',
+        subtitle: it.r.CarName || ''
+      });
     }).join('');
   }
+
   function renderChallenges() {
     const el = document.getElementById('challengesList');
     el.innerHTML = (state.challenges || []).length ? state.challenges.map(c =>
