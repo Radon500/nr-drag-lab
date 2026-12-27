@@ -52,9 +52,9 @@
       border-radius:13px; border:1px solid #2b303d; min-height:206px;
       display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; margin-bottom:10px;
     }
-    .stage.mini { min-height:146px; }
+    .stage.mini { min-height:152px; }
     .stage canvas { display:block; width:100%; height:206px; }
-    .stage.mini canvas { height:146px; }
+    .stage.mini canvas { height:152px; }
     .no-sprite { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
     .palette-bar { display:flex; align-items:center; gap:7px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; }
     .palette-bar::-webkit-scrollbar { display:none; }
@@ -66,6 +66,10 @@
     .paint-box { background:#0d1017; border:1px solid #262b38; border-radius:12px; padding:11px; margin-bottom:10px; }
     .paint-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
     .paint-title { font-weight:800; font-size:13px; }
+    .slider-row { margin-top:9px; }
+    .slider-lbl { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:700; margin-bottom:4px; }
+    input[type="range"] { width:100%; accent-color:var(--red); cursor:pointer; }
+    .paint-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
     label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:8px 0 4px; }
     select, input:not([type="range"]) {
       width:100%; background:#0b0e14; border:1px solid #282d3a; color:var(--text);
@@ -300,13 +304,17 @@
   const PAINT_KEY = 'nr_drag_gh_paint_v1';
 
   const BODY_PRESETS = [
-    { id:'stock', name:'Сток', hex:'stock', mode:'stock', hue:0, sat:82, bright:100 },
-    { id:'black', name:'Чёрный', hex:'#111318', mode:'neutral', hue:0, sat:0, bright:14 },
-    { id:'white', name:'Белый', hex:'#e5e7eb', mode:'neutral', hue:0, sat:0, bright:124 },
-    { id:'red', name:'Красный', hex:'#dc2626', mode:'tint', hue:358, sat:82, bright:88 },
-    { id:'blue', name:'Синий', hex:'#2563eb', mode:'tint', hue:218, sat:84, bright:90 },
-    { id:'green', name:'Зелёный', hex:'#16a34a', mode:'tint', hue:142, sat:72, bright:86 },
-    { id:'yellow', name:'Жёлтый', hex:'#eab308', mode:'tint', hue:46, sat:90, bright:104 }
+    { id:'stock',    name:'Сток',       hex:'stock',   mode:'stock',   hue:0,   sat:0,  bright:100 },
+    { id:'black',    name:'Чёрный',     hex:'#111318', mode:'neutral', hue:0,   sat:0,  bright:16  },
+    { id:'graphite', name:'Графит',     hex:'#475569', mode:'neutral', hue:215, sat:6,  bright:44  },
+    { id:'white',    name:'Белый',      hex:'#e5e7eb', mode:'neutral', hue:0,   sat:0,  bright:122 },
+    { id:'red',      name:'Красный',    hex:'#dc2626', mode:'tint',    hue:358, sat:86, bright:88  },
+    { id:'orange',   name:'Оранжевый',  hex:'#ea580c', mode:'tint',    hue:22,  sat:90, bright:94  },
+    { id:'yellow',   name:'Жёлтый',     hex:'#eab308', mode:'tint',    hue:46,  sat:92, bright:102 },
+    { id:'green',    name:'Зелёный',    hex:'#16a34a', mode:'tint',    hue:142, sat:76, bright:84  },
+    { id:'cyan',     name:'Бирюзовый',  hex:'#0891b2', mode:'tint',    hue:192, sat:84, bright:86  },
+    { id:'blue',     name:'Синий',      hex:'#2563eb', mode:'tint',    hue:220, sat:86, bright:88  },
+    { id:'purple',   name:'Фиолетовый', hex:'#7c3aed', mode:'tint',    hue:266, sat:80, bright:86  }
   ];
 
   const state = {
@@ -353,9 +361,11 @@
     if (user && user.CarID && user.Color && String(user.Color).trim().startsWith('{')) {
       try {
         const parsed = JSON.parse(user.Color);
-        if (parsed && parsed.body && parsed.body.id && !state.paintMap[String(user.CarID)]) {
-          const preset = BODY_PRESETS.find(x => x.id === parsed.body.id) || parsed.body;
-          state.paintMap[String(user.CarID)] = { body: preset };
+        if (parsed && parsed.body && !state.paintMap[String(user.CarID)]) {
+          const preset = parsed.body.id && parsed.body.id !== 'custom'
+            ? BODY_PRESETS.find(x => x.id === parsed.body.id)
+            : null;
+          state.paintMap[String(user.CarID)] = { body: preset ? Object.assign({}, preset) : parsed.body };
         }
       } catch (e) {}
     }
@@ -464,17 +474,22 @@
   function showTab(name) {
     ['garage','tuning','race','top'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
     document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', ['garage','tuning','race','top'][i] === name));
+    if (name === 'garage') renderStage();
+    if (name === 'tuning') { renderShop(); if (state.shopCat === 'paint') renderStage(); }
     if (name === 'race') drawStrip();
     if (name === 'top') { renderChallenges(); renderLb(); }
   }
 
   function getCarPaint(carId) {
     const saved = state.paintMap[String(carId || '')];
-    if (saved && saved.body && saved.body.id) {
-      const matched = BODY_PRESETS.find(x => x.id === saved.body.id);
-      return { body: matched || saved.body };
+    if (saved && saved.body) {
+      if (saved.body.id && saved.body.id !== 'custom') {
+        const matched = BODY_PRESETS.find(x => x.id === saved.body.id);
+        if (matched) return { body: Object.assign({}, matched) };
+      }
+      return { body: saved.body };
     }
-    return { body: BODY_PRESETS[0] };
+    return { body: Object.assign({}, BODY_PRESETS[0]) };
   }
 
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
@@ -482,6 +497,27 @@
     if (e1 === e0) return x < e0 ? 0 : 1;
     const t = clamp01((x - e0) / (e1 - e0));
     return t * t * (3 - 2 * t);
+  }
+  function hslToRgb01(hDeg, s01, l01) {
+    const h = (((hDeg % 360) + 360) % 360) / 360;
+    const s = clamp01(s01), l = clamp01(l01);
+    if (s <= 1e-6) return [l, l, l];
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    return [hue2rgb(h + 1 / 3), hue2rgb(h), hue2rgb(h - 1 / 3)];
+  }
+  function rgb01ToHex(r, g, b) {
+    const h = v => ('0' + Math.round(clamp01(v) * 255).toString(16)).slice(-2);
+    return '#' + h(r) + h(g) + h(b);
   }
   function hexToRgb01(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -504,48 +540,6 @@
     return Math.min(d, 1 - d);
   }
 
-  function detectWheelCircle(data, w, h, minX, minY, bw, bh, expectedCx, expectedCy, bodyL) {
-    const fallbackR = Math.min(bw * 0.102, Math.max(bh * 0.25, (minY + bh - expectedCy) * 1.06));
-    if (bodyL < 0.34) return { cx: expectedCx, cy: expectedCy, r: fallbackR };
-
-    const sx0 = Math.max(0, Math.floor(expectedCx - bw * 0.12));
-    const sx1 = Math.min(w - 1, Math.ceil(expectedCx + bw * 0.12));
-    const sy0 = Math.max(0, Math.floor(minY + bh * 0.52));
-    const sy1 = Math.min(h - 1, Math.ceil(minY + bh * 0.90));
-
-    let sumX = 0, sumY = 0, cnt = 0;
-    const pts = [];
-    const darkThresh = Math.min(0.24, bodyL * 0.36);
-
-    for (let y = sy0; y <= sy1; y += 2) {
-      for (let x = sx0; x <= sx1; x += 2) {
-        const idx = (y * w + x) * 4;
-        if (data[idx + 3] < 200) continue;
-        const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
-        if (lum < darkThresh) {
-          sumX += x; sumY += y; cnt++;
-          pts.push(x, y);
-        }
-      }
-    }
-
-    if (cnt < 25) return { cx: expectedCx, cy: expectedCy, r: fallbackR };
-
-    let cx = sumX / cnt;
-    let cy = sumY / cnt;
-    cx = Math.max(expectedCx - bw * 0.055, Math.min(expectedCx + bw * 0.055, cx));
-    cy = Math.max(expectedCy - bh * 0.07, Math.min(expectedCy + bh * 0.07, cy));
-
-    let sumR2 = 0;
-    for (let i = 0; i < pts.length; i += 2) {
-      const dx = pts[i] - cx, dy = pts[i + 1] - cy;
-      sumR2 += dx * dx + dy * dy;
-    }
-    const rms = Math.sqrt(sumR2 / cnt);
-    const estR = Math.max(bw * 0.078, Math.min(Math.min(bw * 0.112, bh * 0.30), rms * 1.24));
-    return { cx, cy, r: estR };
-  }
-
   function updatePaintedSprite() {
     state.paintedImg = null;
     const img = state.carImg;
@@ -559,7 +553,7 @@
       return;
     }
 
-    const maxDim = 720;
+    const maxDim = 560;
     const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
     const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -581,11 +575,13 @@
     }
 
     const data = imgData.data;
+    const total = w * h;
 
+    // 1. Точный габарит кузова (без полупрозрачной тени)
     let minX = w, maxX = 0, minY = h, maxY = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (data[(y * w + x) * 4 + 3] > 90) {
+        if (data[(y * w + x) * 4 + 3] > 95) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -600,9 +596,11 @@
     const bw = maxX - minX;
     const bh = maxY - minY;
 
-    let sumL = 0, sumS = 0, sinH = 0, cosH = 0, sampleCnt = 0;
+    // 2. Определяем базовую яркость и цвет кузова по центральной зоне дверей (65-й перцентиль)
+    const lumSamples = [];
+    let sumS = 0, sinH = 0, cosH = 0, sampleCnt = 0;
     const bx0 = Math.floor(minX + bw * 0.34), bx1 = Math.ceil(minX + bw * 0.66);
-    const by0 = Math.floor(minY + bh * 0.47), by1 = Math.ceil(minY + bh * 0.68);
+    const by0 = Math.floor(minY + bh * 0.46), by1 = Math.ceil(minY + bh * 0.68);
     for (let y = by0; y <= by1; y += 2) {
       for (let x = bx0; x <= bx1; x += 2) {
         const idx = (y * w + x) * 4;
@@ -611,76 +609,206 @@
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         if (lum < 0.08) continue;
         const [hh, ss] = rgbToHsv(r, g, b);
-        sumL += lum;
+        lumSamples.push(lum);
         sumS += ss;
         sinH += Math.sin(hh * Math.PI * 2) * ss;
         cosH += Math.cos(hh * Math.PI * 2) * ss;
         sampleCnt++;
       }
     }
-    const bodyL = sampleCnt ? (sumL / sampleCnt) : 0.72;
+    lumSamples.sort((a, b) => a - b);
+    const bodyL = lumSamples.length ? lumSamples[Math.floor(lumSamples.length * 0.65)] : 0.72;
     const bodyS = sampleCnt ? (sumS / sampleCnt) : 0.08;
     const bodyH = ((Math.atan2(sinH, cosH) / (Math.PI * 2)) + 1) % 1;
     const isColoredStock = bodyS > 0.24;
 
-    const wx1 = Number(car.WheelFrontX) || 23;
-    const wx2 = Number(car.WheelRearX) || 76;
-    const wy  = Number(car.WheelY) || 74;
-    const w1 = detectWheelCircle(data, w, h, minX, minY, bw, bh, minX + (wx1 / 100) * bw, minY + (wy / 100) * bh, bodyL);
-    const w2 = detectWheelCircle(data, w, h, minX, minY, bw, bh, minX + (wx2 / 100) * bw, minY + (wy / 100) * bh, bodyL);
-
+    // 3. Зона остекления по типу кузова
     const bodyType = String(car.Body || '').toLowerCase();
     const isLongGlass = bodyType.includes('suv') || bodyType.includes('van') || bodyType.includes('wagon');
     const isPickup = bodyType.includes('pickup');
-    const glassX0 = isLongGlass ? 0.09 : (isPickup ? 0.34 : 0.17);
-    const glassX1 = isLongGlass ? 0.78 : (isPickup ? 0.75 : 0.76);
-    const glassY0 = 0.08;
-    const glassY1 = isLongGlass ? 0.45 : 0.43;
+    const glassX0 = isLongGlass ? 0.08 : (isPickup ? 0.32 : 0.16);
+    const glassX1 = isLongGlass ? 0.80 : (isPickup ? 0.76 : 0.78);
+    const glassY0 = 0.07;
+    const glassY1 = isLongGlass ? 0.46 : 0.44;
 
-    const [tr, tg, tb] = hexToRgb01(preset.hex);
-    const darkCutLo = bodyL > 0.45 ? 0.15 : 0.07;
-    const darkCutHi = bodyL > 0.45 ? 0.34 : 0.19;
+    // 4. Сегментация кузова по связным компонентам (диски окружены чёрной шиной и отделяются с точностью до пикселя)
+    const lumArr = new Float32Array(total);
+    const open = new Uint8Array(total);
+    const barrierLum = bodyL > 0.38 ? Math.max(0.20, Math.min(0.29, bodyL * 0.40)) : 0.09;
+
+    for (let y = minY; y <= maxY; y++) {
+      const ny = (y - minY) / bh;
+      const inGY = ny >= glassY0 && ny <= glassY1;
+      for (let x = minX; x <= maxX; x++) {
+        const p = y * w + x;
+        const idx = p * 4;
+        const a = data[idx + 3];
+        if (a < 30) continue;
+        const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+        lumArr[p] = lum;
+        if (a < 130) continue;
+        const nx = (x - minX) / bw;
+        if (bodyL > 0.38) {
+          if (lum <= barrierLum) continue;
+          if (inGY && nx >= glassX0 && nx <= glassX1 && lum < bodyL * 0.64) continue;
+          if (ny > 0.88 && lum < bodyL * 0.48) continue;
+          open[p] = 1;
+        } else {
+          // Для тёмных сток-спрайтов исключаем яркие серебристые диски в нижней части колёс
+          const inWheelZone = ny > 0.50 && (nx < 0.38 || nx > 0.62);
+          if (inWheelZone && lum > Math.max(0.36, bodyL * 1.65)) continue;
+          if (lum > 0.07) open[p] = 1;
+        }
+      }
+    }
+
+    const bodyBin = new Uint8Array(total);
+
+    if (bodyL > 0.38) {
+      const labels = new Int32Array(total);
+      const queue = new Int32Array(total);
+      const compMeta = [null];
+      let nextLabel = 1;
+
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const start = y * w + x;
+          if (!open[start] || labels[start]) continue;
+          const lbl = nextLabel++;
+          let head = 0, tail = 0;
+          queue[tail++] = start;
+          labels[start] = lbl;
+          let area = 0, cMinX = x, cMaxX = x, cMinY = y, cMaxY = y;
+
+          while (head < tail) {
+            const cur = queue[head++];
+            const cx = cur % w;
+            const cy = (cur - cx) / w;
+            area++;
+            if (cx < cMinX) cMinX = cx;
+            if (cx > cMaxX) cMaxX = cx;
+            if (cy < cMinY) cMinY = cy;
+            if (cy > cMaxY) cMaxY = cy;
+
+            if (cx > minX) { const n = cur - 1; if (open[n] && !labels[n]) { labels[n] = lbl; queue[tail++] = n; } }
+            if (cx < maxX) { const n = cur + 1; if (open[n] && !labels[n]) { labels[n] = lbl; queue[tail++] = n; } }
+            if (cy > minY) { const n = cur - w; if (open[n] && !labels[n]) { labels[n] = lbl; queue[tail++] = n; } }
+            if (cy < maxY) { const n = cur + w; if (open[n] && !labels[n]) { labels[n] = lbl; queue[tail++] = n; } }
+          }
+          compMeta.push({ area, cMinX, cMaxX, cMinY, cMaxY });
+        }
+      }
+
+      let mainLbl = 0, mainArea = 0;
+      for (let l = 1; l < compMeta.length; l++) {
+        if (compMeta[l].area > mainArea) { mainArea = compMeta[l].area; mainLbl = l; }
+      }
+
+      const keepComp = new Uint8Array(compMeta.length);
+      if (mainLbl > 0) keepComp[mainLbl] = 1;
+
+      for (let l = 1; l < compMeta.length; l++) {
+        if (l === mainLbl) continue;
+        const m = compMeta[l];
+        if (m.area < mainArea * 0.025) continue;
+        const topNy = (m.cMinY - minY) / bh;
+        const botNy = (m.cMaxY - minY) / bh;
+        const leftNx = (m.cMinX - minX) / bw;
+        const rightNx = (m.cMaxX - minX) / bw;
+        const midNx = (leftNx + rightNx) * 0.5;
+        const compW = rightNx - leftNx;
+        const compH = botNy - topNy;
+
+        // Исключаем колёсные диски (компактные острова в нижней левой/правой зонах)
+        const isWheelIsland = topNy > 0.45 && compW < 0.27 && compH < 0.55 && (midNx < 0.40 || midNx > 0.60);
+        if (isWheelIsland) continue;
+
+        // Исключаем блики и детали салона внутри стёкол
+        const isGlassIsland = topNy >= glassY0 - 0.02 && botNy <= glassY1 + 0.04 && leftNx >= glassX0 - 0.02 && rightNx <= glassX1 + 0.02;
+        if (isGlassIsland) continue;
+
+        keepComp[l] = 1;
+      }
+
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const p = y * w + x;
+          if (labels[p] && keepComp[labels[p]]) bodyBin[p] = 1;
+        }
+      }
+
+      // Аккуратное расширение маски кузова на 2px для сглаженных кромок (не пересекает чёрную шину)
+      const edgeMinLum = Math.max(0.14, barrierLum * 0.68);
+      for (let pass = 0; pass < 2; pass++) {
+        const nextBin = bodyBin.slice();
+        for (let y = minY + 1; y < maxY; y++) {
+          for (let x = minX + 1; x < maxX; x++) {
+            const p = y * w + x;
+            if (bodyBin[p]) continue;
+            if (data[p * 4 + 3] < 45 || lumArr[p] < edgeMinLum) continue;
+            if (bodyBin[p - 1] || bodyBin[p + 1] || bodyBin[p - w] || bodyBin[p + w]) {
+              nextBin[p] = 1;
+            }
+          }
+        }
+        bodyBin.set(nextBin);
+      }
+    } else {
+      bodyBin.set(open);
+    }
+
+    // 5. Параметры целевой автоэмали (общие для пресетов и ползунков)
+    const pHue = Number(preset.hue) || 0;
+    const pSat = Number(preset.sat) || 0;
+    const pBright = Number(preset.bright) || 90;
+    const isNeutral = preset.mode === 'neutral' || pSat < 8;
+    const [tr, tg, tb] = (preset.mode === 'tint' && preset.hex && preset.hex !== 'stock')
+      ? hexToRgb01(preset.hex)
+      : hslToRgb01(pHue, pSat / 100, 0.48);
+    const bScale = Math.max(0.24, Math.min(1.38, pBright / 90));
+    const darkCutLo = bodyL > 0.45 ? 0.14 : 0.06;
+    const darkCutHi = bodyL > 0.45 ? 0.30 : 0.18;
 
     for (let y = minY; y <= maxY; y++) {
       const ny = (y - minY) / bh;
       for (let x = minX; x <= maxX; x++) {
-        const idx = (y * w + x) * 4;
+        const p = y * w + x;
+        if (!bodyBin[p]) continue;
+        const idx = p * 4;
         const a = data[idx + 3];
-        if (a < 20) continue;
+        if (a < 25) continue;
 
         const r = data[idx] / 255;
         const g = data[idx + 1] / 255;
         const b = data[idx + 2] / 255;
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const lum = lumArr[p];
         const nx = (x - minX) / bw;
 
-        const d1 = Math.hypot(x - w1.cx, y - w1.cy) / w1.r;
-        const d2 = Math.hypot(x - w2.cx, y - w2.cy) / w2.r;
-        let mask = smoothstep(0.96, 1.12, Math.min(d1, d2));
+        let mask = smoothstep(darkCutLo, darkCutHi, lum);
         if (mask <= 0.01) continue;
 
+        // Защита тени под днищем и полупрозрачных краёв
         if (ny > 0.85) {
-          mask *= 1 - smoothstep(0.85, 0.94, ny) * (1 - smoothstep(0.28, 0.52, lum));
+          mask *= 1 - smoothstep(0.85, 0.94, ny) * (1 - smoothstep(0.30, 0.54, lum));
         }
-        if (a < 185 && lum < 0.30) {
-          mask *= smoothstep(90, 185, a);
+        if (a < 185 && lum < 0.32) {
+          mask *= smoothstep(85, 185, a);
         }
 
-        mask *= smoothstep(darkCutLo, darkCutHi, lum);
-        if (mask <= 0.01) continue;
-
-        const inGlassX = smoothstep(glassX0 - 0.03, glassX0 + 0.03, nx) * (1 - smoothstep(glassX1 - 0.03, glassX1 + 0.03, nx));
-        const inGlassY = smoothstep(glassY0 - 0.02, glassY0 + 0.03, ny) * (1 - smoothstep(glassY1 - 0.04, glassY1 + 0.04, ny));
+        // Защита стёкол и тёмных стоек
+        const inGlassX = smoothstep(glassX0 - 0.02, glassX0 + 0.02, nx) * (1 - smoothstep(glassX1 - 0.02, glassX1 + 0.02, nx));
+        const inGlassY = smoothstep(glassY0 - 0.02, glassY0 + 0.02, ny) * (1 - smoothstep(glassY1 - 0.03, glassY1 + 0.03, ny));
         const glassZone = inGlassX * inGlassY;
         if (glassZone > 0.01) {
-          if (bodyL > 0.45) {
-            const keepBrightBody = smoothstep(bodyL * 0.62, bodyL * 0.82, lum);
-            mask *= (1 - glassZone) + glassZone * keepBrightBody;
+          if (bodyL > 0.38) {
+            const keepBrightRoof = smoothstep(bodyL * 0.64, bodyL * 0.84, lum);
+            mask *= (1 - glassZone) + glassZone * keepBrightRoof;
           } else {
-            mask *= 1 - glassZone * 0.85;
+            mask *= 1 - glassZone * 0.88;
           }
         }
 
+        // Защита красных фонарей и оранжевых поворотников
         if (!isColoredStock) {
           const redLead = r - Math.max(g, b);
           const amberLead = Math.min(r - b, g - b);
@@ -701,22 +829,24 @@
         const rel = lum / Math.max(0.30, bodyL);
         let nr = r, ng = g, nb = b;
 
-        if (preset.mode === 'neutral') {
-          if (preset.bright < 50) {
-            const base = Math.pow(Math.min(1.22, rel), 2.15) * 0.22;
-            const spec = smoothstep(0.98, 1.28, rel) * 0.46;
+        if (isNeutral) {
+          if (pBright < 48) {
+            const darkScale = 0.14 + (Math.max(10, pBright) / 48) * 0.26;
+            const base = Math.pow(Math.min(1.22, rel), 2.05) * darkScale;
+            const spec = smoothstep(1.04, 1.32, rel) * 0.46;
             nr = base + spec;
             ng = base + spec;
-            nb = base * 1.08 + spec;
+            nb = base * 1.07 + spec;
           } else {
-            const base = clamp01(0.20 + Math.pow(Math.min(1.25, rel), 0.78) * 0.77);
+            const t = clamp01((pBright - 48) / 80);
+            const base = clamp01(0.10 + t * 0.14 + Math.pow(Math.min(1.25, rel), 1.02 - t * 0.28) * (0.58 + t * 0.24));
             nr = base;
             ng = base;
-            nb = clamp01(base * 1.015);
+            nb = clamp01(base * (1 + t * 0.015));
           }
         } else {
-          const shade = Math.pow(Math.min(1.16, rel), 1.22);
-          const spec = smoothstep(0.96, 1.32, rel) * 0.56;
+          const shade = Math.pow(Math.min(1.16, rel), 1.28) * bScale;
+          const spec = smoothstep(1.06, 1.35, rel) * 0.46;
           nr = clamp01(tr * shade) + (1 - clamp01(tr * shade)) * spec;
           ng = clamp01(tg * shade) + (1 - clamp01(tg * shade)) * spec;
           nb = clamp01(tb * shade) + (1 - clamp01(tb * shade)) * spec;
@@ -753,27 +883,106 @@
     } catch (e) {}
   }
 
-  function renderGaragePalette() {
-    const cur = state.currentCar ? getCarPaint(state.currentCar.ID).body.id : 'stock';
-    document.getElementById('garagePalette').innerHTML = BODY_PRESETS.map(p =>
-      `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${cur === p.id ? 'active' : ''}"
+  function renderPaletteHtml(activeId) {
+    return BODY_PRESETS.map(p =>
+      `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${activeId === p.id ? 'active' : ''}"
         style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="pickBody('${p.id}')"></button>`
     ).join('');
+  }
+
+  function renderGaragePalette() {
+    const cur = state.currentCar ? getCarPaint(state.currentCar.ID).body.id : 'stock';
+    const el = document.getElementById('garagePalette');
+    if (el) el.innerHTML = renderPaletteHtml(cur);
+  }
+
+  function saveCurrentPaintToServer(showNotice) {
+    if (!state.currentCar) return;
+    const paint = getCarPaint(state.currentCar.ID);
+    try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
+    const msgEl = document.getElementById('paintSaveMsg');
+    if (state.user && state.sessionToken) {
+      if (showNotice && msgEl) msgEl.textContent = 'Сохранение...';
+      apiPost({
+        action: 'saveCarPaint',
+        userId: state.user.UserID,
+        sessionToken: state.sessionToken,
+        carId: state.currentCar.ID,
+        paintJson: JSON.stringify(paint)
+      }).then(res => {
+        if (showNotice && msgEl) {
+          msgEl.textContent = res && res.ok ? 'Цвет сохранён ✓' : 'Сохранено локально';
+        }
+      }).catch(() => {
+        if (showNotice && msgEl) msgEl.textContent = 'Сохранено локально';
+      });
+    } else if (showNotice && msgEl) {
+      msgEl.textContent = 'Цвет применён локально ✓';
+    }
   }
 
   function pickBody(id) {
     if (!state.currentCar) return;
     const p = BODY_PRESETS.find(x => x.id === id) || BODY_PRESETS[0];
-    state.paintMap[String(state.currentCar.ID)] = { body: p };
+    state.paintMap[String(state.currentCar.ID)] = { body: Object.assign({}, p) };
     try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
     updatePaintedSprite();
     renderGaragePalette();
+    if (state.shopCat === 'paint') syncPaintBoothUi();
     renderStage();
     drawStrip();
-    if (state.shopCat === 'paint') renderShop();
-    if (state.user && state.sessionToken) {
-      apiPost({ action: 'saveCarPaint', userId: state.user.UserID, sessionToken: state.sessionToken, carId: state.currentCar.ID, paintJson: JSON.stringify({ body: p }) });
+    saveCurrentPaintToServer(false);
+  }
+
+  function onPaintSliderInput() {
+    if (!state.currentCar) return;
+    const hueEl = document.getElementById('paintHue');
+    const satEl = document.getElementById('paintSat');
+    const briEl = document.getElementById('paintBri');
+    if (!hueEl || !satEl || !briEl) return;
+
+    const hue = Number(hueEl.value) || 0;
+    const sat = Number(satEl.value) || 0;
+    const bright = Number(briEl.value) || 90;
+    const isNeutral = sat < 8;
+    const [r, g, b] = isNeutral
+      ? [clamp01(bright / 128), clamp01(bright / 128), clamp01(bright / 128)]
+      : hslToRgb01(hue, sat / 100, clamp01(0.48 * (bright / 95)));
+    const hex = rgb01ToHex(r, g, b);
+
+    state.paintMap[String(state.currentCar.ID)] = {
+      body: { id: 'custom', name: 'Кастом ' + hex.toUpperCase(), hex, mode: isNeutral ? 'neutral' : 'custom', hue, sat, bright }
+    };
+    try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
+    updatePaintedSprite();
+    renderGaragePalette();
+    syncPaintBoothUi(true);
+    renderStage();
+    drawStrip();
+  }
+
+  function syncPaintBoothUi(fromSlider) {
+    if (!state.currentCar) return;
+    const body = getCarPaint(state.currentCar.ID).body;
+    const nameEl = document.getElementById('paintCurName');
+    const palEl = document.getElementById('shopPaintPalette');
+    const hueEl = document.getElementById('paintHue');
+    const satEl = document.getElementById('paintSat');
+    const briEl = document.getElementById('paintBri');
+    const hueVal = document.getElementById('paintHueVal');
+    const satVal = document.getElementById('paintSatVal');
+    const briVal = document.getElementById('paintBriVal');
+
+    if (nameEl) nameEl.textContent = body.name || 'Сток';
+    if (palEl) palEl.innerHTML = renderPaletteHtml(body.id);
+    if (!fromSlider) {
+      if (hueEl) hueEl.value = body.hue != null ? body.hue : 0;
+      if (satEl) satEl.value = body.sat != null ? body.sat : 0;
+      if (briEl) briEl.value = body.bright != null ? body.bright : 100;
     }
+    if (hueVal && hueEl) hueVal.textContent = `${hueEl.value}°`;
+    if (satVal && satEl) satVal.textContent = `${satEl.value}%`;
+    if (briVal && briEl) briVal.textContent = `${briEl.value}%`;
   }
 
   function getCarFamily(car) {
@@ -889,6 +1098,7 @@
     const rawUrl = String(car.PhotoURL || '').trim();
     if (!rawUrl) {
       stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>';
+      renderStage();
       return;
     }
 
@@ -966,19 +1176,32 @@
     }
   }
 
-  function renderStage() {
-    const c = document.getElementById('stageCanvas');
+  function drawSpriteToCanvas(canvasEl, heightPx, maxSpriteH) {
+    if (!canvasEl) return;
+    const ctx = canvasEl.getContext('2d');
+    const cw = canvasEl.clientWidth || 460;
+    canvasEl.width = cw;
+    canvasEl.height = heightPx;
+    ctx.clearRect(0, 0, cw, heightPx);
     const sprite = state.paintedImg || state.carImg;
-    if (!c || !sprite) return;
+    if (!sprite) {
+      ctx.fillStyle = '#8d95a5';
+      ctx.font = '600 13px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.currentCar && !state.currentCar.PhotoURL ? 'Нет спрайта' : 'Загрузка спрайта...', cw / 2, heightPx / 2 + 4);
+      return;
+    }
     const sw = sprite.naturalWidth || sprite.width;
     const sh = sprite.naturalHeight || sprite.height;
     if (!sw || !sh) return;
-    const ctx = c.getContext('2d');
-    c.width = c.clientWidth || 480; c.height = 206;
-    const s = Math.min((c.width * 0.9) / sw, 160 / sh);
+    const s = Math.min((cw * 0.9) / sw, maxSpriteH / sh);
     const dw = sw * s, dh = sh * s;
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.drawImage(sprite, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    ctx.drawImage(sprite, (cw - dw) / 2, (heightPx - dh) / 2, dw, dh);
+  }
+
+  function renderStage() {
+    drawSpriteToCanvas(document.getElementById('stageCanvas'), 206, 160);
+    drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 122);
   }
 
   function setShopCat(cat) {
@@ -986,6 +1209,7 @@
     const cats = ['engine','trans','tires','wheels','drop','paint'];
     document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => el.classList.toggle('active', cats[i] === cat));
     renderShop();
+    if (cat === 'paint') renderStage();
   }
 
   function getBuildStats() {
@@ -1006,7 +1230,7 @@
     const transName = transId && transId !== 'stock_trans'
       ? transId
       : String((state.currentCar && state.currentCar.BaseTrans) || '');
-    if (/10L|10-ст|10AT/i.test(transName)) return 7; // на 402 м используется 6–7 передач из 10
+    if (/10L|10-ст|10AT/i.test(transName)) return 7;
     if (/9T|9AT/i.test(transName)) return 6;
     if (/8L|8DCT|8AT|TR-9080/i.test(transName)) return 6;
     if (/7MT|TR-6070/i.test(transName)) return 5;
@@ -1025,22 +1249,42 @@
     document.getElementById('statHp').textContent = `${st.hp} л.с.`;
     document.getElementById('statWeight').textContent = `${st.weight} кг`;
     document.getElementById('statBonus').textContent = `-${st.bonusEt.toFixed(2)} с`;
+
     if (state.shopCat === 'paint') {
-      const cur = car ? getCarPaint(car.ID).body.id : 'stock';
-      const curPreset = BODY_PRESETS.find(x => x.id === cur) || BODY_PRESETS[0];
+      const body = car ? getCarPaint(car.ID).body : BODY_PRESETS[0];
+      const hue = body.hue != null ? body.hue : 0;
+      const sat = body.sat != null ? body.sat : 0;
+      const bright = body.bright != null ? body.bright : 100;
       el.innerHTML = `
+        <div class="stage mini" id="paintStage"><canvas id="paintStageCanvas"></canvas></div>
         <div class="paint-box">
-          <div class="paint-head"><span class="paint-title">Цвет кузова</span><span class="shop-meta">${curPreset.name}</span></div>
-          <div class="palette-bar">
-            ${BODY_PRESETS.map(p =>
-              `<button type="button" class="swatch ${p.id === 'stock' ? 'stock-swatch' : ''} ${cur === p.id ? 'active' : ''}"
-                style="${p.id === 'stock' ? '' : 'background:' + p.hex + ';'}" title="${p.name}" onclick="pickBody('${p.id}')"></button>`
-            ).join('')}
+          <div class="paint-head">
+            <span class="paint-title">Покрасочная камера</span>
+            <span class="badge" id="paintCurName">${body.name || 'Сток'}</span>
           </div>
-          <div class="shop-meta">Смена цвета бесплатная и применяется в Гараже и на треке.</div>
+          <div class="palette-bar" id="shopPaintPalette">${renderPaletteHtml(body.id)}</div>
+          <div class="slider-row">
+            <div class="slider-lbl"><span>Оттенок (Hue)</span><span id="paintHueVal">${hue}°</span></div>
+            <input type="range" id="paintHue" min="0" max="360" value="${hue}" oninput="onPaintSliderInput()" onchange="saveCurrentPaintToServer(true)" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-lbl"><span>Насыщенность</span><span id="paintSatVal">${sat}%</span></div>
+            <input type="range" id="paintSat" min="0" max="100" value="${sat}" oninput="onPaintSliderInput()" onchange="saveCurrentPaintToServer(true)" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-lbl"><span>Яркость</span><span id="paintBriVal">${bright}%</span></div>
+            <input type="range" id="paintBri" min="15" max="125" value="${bright}" oninput="onPaintSliderInput()" onchange="saveCurrentPaintToServer(true)" />
+          </div>
+          <div class="paint-actions">
+            <button type="button" class="btn secondary" style="margin-top:0;padding:10px;" onclick="pickBody('stock')">Сбросить в сток</button>
+            <button type="button" class="btn ok" style="margin-top:0;padding:10px;" onclick="saveCurrentPaintToServer(true)">Сохранить цвет</button>
+          </div>
+          <div id="paintSaveMsg" class="shop-meta" style="margin-top:7px;">Покраска бесплатная — сразу обновляется в Гараже и на треке.</div>
         </div>`;
+      renderStage();
       return;
     }
+
     const layout = (car && car.Layout) || 'longitudinal';
     const items = state.upgrades.filter(i => i.cat === state.shopCat && (i.layout === 'all' || i.layout === layout));
     el.innerHTML = items.map(item => {
@@ -1215,7 +1459,6 @@
     const dur = Math.min(5200, Math.max(3000, state.targetEt * 340));
     const maxG = Math.max(3, state.maxGears || 5);
 
-    // Нелинейные пороги переключения в AT (1-я короче, высшие длиннее)
     const shiftPoints = [];
     for (let g = 1; g < maxG; g++) {
       shiftPoints.push(Math.pow(g / maxG, 1.18));
@@ -1232,7 +1475,6 @@
       state.speedKmh = state.targetTrap * Math.pow(p, 0.72);
 
       if (isMT) {
-        // Скорость набора оборотов зависит от передачи (на 1-й быстрее, на высших плавнее)
         const rpmRate = (0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24);
         state.rpm = Math.min(0.99, state.rpm + rpmRate * dt);
       } else {
@@ -1329,7 +1571,6 @@
     const carFrontX = carScreenX + 168;
     const worldOffset = state.dist * pxPerMeter;
 
-    // 1. Ночное небо и зарево стадиона
     const sky = ctx.createLinearGradient(0, 0, 0, 108);
     sky.addColorStop(0, '#05070d');
     sky.addColorStop(0.65, '#0d1220');
@@ -1337,7 +1578,6 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, 108);
 
-    // 2. Дальние трибуны / силуэт трека (медленный параллакс)
     const standShift = (worldOffset * 0.18) % 140;
     ctx.fillStyle = '#0c101a';
     for (let sx = -standShift - 140; sx < W + 140; sx += 140) {
@@ -1348,7 +1588,6 @@
       ctx.fillStyle = '#0c101a';
     }
 
-    // 3. Мачты прожекторов со свечением (средний параллакс)
     const lightSpacing = 175;
     const lightShift = (worldOffset * 0.42) % lightSpacing;
     for (let lx = -lightShift; lx < W + lightSpacing; lx += lightSpacing) {
@@ -1370,7 +1609,6 @@
       ctx.fillRect(lx - 6, 18, 15, 3);
     }
 
-    // 4. Бетонный отбойник с красно-белой разметкой
     ctx.fillStyle = '#222836';
     ctx.fillRect(0, 92, W, 16);
     ctx.fillStyle = '#31394b';
@@ -1383,7 +1621,6 @@
       ctx.fillRect(bx + 22, 102, 20, 4);
     }
 
-    // 5. Асфальт дрэг-стрипа
     const road = ctx.createLinearGradient(0, 108, 0, H);
     road.addColorStop(0, '#181c26');
     road.addColorStop(0.45, '#1f2430');
@@ -1391,17 +1628,14 @@
     ctx.fillStyle = road;
     ctx.fillRect(0, 108, W, H - 108);
 
-    // Проклеенная резиновая дорожка (launch groove)
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.fillRect(0, 128, W, 24);
 
-    // Верхняя и нижняя белые кромки трассы
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillRect(0, 109, W, 2);
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     ctx.fillRect(0, H - 6, W, 2);
 
-    // Пунктирная разметка полосы
     const dashPeriod = 56;
     const dashShift = worldOffset % dashPeriod;
     ctx.fillStyle = 'rgba(250,204,21,0.45)';
@@ -1409,7 +1643,6 @@
       ctx.fillRect(dx, 140, 26, 2);
     }
 
-    // 6. Знаки дистанции и линии старта / финиша
     const markers = [
       { m: 0,   label: 'START',  isStart: true },
       { m: 18,  label: '60 FT' },
@@ -1424,7 +1657,6 @@
       const mx = carFrontX + (mk.m - state.dist) * pxPerMeter;
       if (mx < -40 || mx > W + 40) return;
 
-      // Табличка на отбойнике
       ctx.fillStyle = mk.isFinish ? '#e11d2e' : (mk.isStart ? '#22c55e' : '#111520');
       ctx.fillRect(mx - 19, 73, 38, 14);
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
@@ -1435,13 +1667,11 @@
       ctx.fillStyle = '#475569';
       ctx.fillRect(mx - 1, 87, 2, 6);
 
-      // Линия старта
       if (mk.isStart) {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.fillRect(mx - 2, 110, 4, H - 116);
       }
 
-      // Клетчатая линия финиша
       if (mk.isFinish) {
         const sq = 7;
         for (let row = 0; row < 9; row++) {
@@ -1453,7 +1683,6 @@
       }
     });
 
-    // 7. Дым из-под шин
     for (let i = 0; i < state.smoke.length; i++) {
       const p = state.smoke[i];
       ctx.fillStyle = `rgba(226,232,240,${p.alpha.toFixed(2)})`;
@@ -1462,7 +1691,6 @@
       ctx.fill();
     }
 
-    // 8. Тень и спрайт автомобиля (с сохранением пропорций)
     const shakeY = state.isBurning ? ((Math.random() - 0.5) * 2.2) : 0;
     const squat = state.phase === 'racing' ? Math.max(0, 1 - progress * 2.2) * 1.8 : 0;
 
@@ -1471,7 +1699,6 @@
     ctx.ellipse(carScreenX + 94, 146, 78, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Вспышка из выхлопа при переключении передачи
     if (state.exhaustFlash > 0.05) {
       const fx = carScreenX + 8;
       const fy = 132 + shakeY;
