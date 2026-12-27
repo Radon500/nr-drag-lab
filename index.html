@@ -504,7 +504,7 @@
         <ul>
           <li><strong>Мотор</strong> увеличивает мощность (л.с.) и меняет звучание двигателя (компрессор, твин-турбо, злой распредвал).</li>
           <li><strong>КПП, Шины, Диски и Подвеска</strong> снижают вес и напрямую уменьшают время ET на 402 м.</li>
-          <li><strong>Покраска</strong> — примерка любых цветов кузова и дисков бесплатна. NR-монеты списываются только при нажатии <strong>«Покрасить»</strong> (сброс в сток — 0 NR).</li>
+          <li><strong>Покраска</strong> — примерка любых цветов кузова и дисков бесплатна. NR-монеты списываются только при нажатии <strong>«Покрасить»</strong> (кузов — <strong>150 NR</strong>, диски — <strong>100 NR</strong>, сброс в сток — <strong>0 NR</strong>).</li>
         </ul>
       </div>
     </details>
@@ -521,11 +521,25 @@
     </details>
 
     <details class="faq-item">
-      <summary class="faq-q">🔊 Нет звука на iPhone или не сохраняется профиль?</summary>
+      <summary class="faq-q">🔊 Нет звука во время заезда — что проверить?</summary>
       <div class="faq-a">
         <ul>
-          <li><strong>Звук:</strong> убедитесь, что в шапке включена иконка <strong>🔊</strong>, а на iPhone выключен боковой переключатель беззвучного режима (Silent Mode).</li>
-          <li><strong>Профиль:</strong> нажмите на своё имя в правом верхнем углу, чтобы открыть <strong>Личный кабинет</strong> со статистикой и ачивками. При запуске через кнопку Telegram-бота вход выполняется автоматически.</li>
+          <li>Убедитесь, что в шапке включена иконка <strong>🔊</strong> (если стоит <strong>🔇</strong> — нажмите на неё для включения и проверки сигнала).</li>
+          <li>Проверьте уровень громкости медиа на телефоне или компьютере и не подключены ли сторонние Bluetooth-наушники.</li>
+          <li>На iPhone dodatkowo проверьте физический переключатель беззвучного режима (Silent Mode) — при включённом беззвучном режиме браузер глушит звук.</li>
+          <li>Если звук пропал после сворачивания приложения, просто нажмите любую кнопку на экране заезда.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary class="faq-q">👤 Не сохраняется профиль — как войти и добавить иконку на экран?</summary>
+      <div class="faq-a">
+        <ul>
+          <li><strong>Автоматический вход:</strong> открывайте приложение по кнопке из Telegram-бота (<code>/start</code>) — аккаунт подтянется сам, без логина и пароля.</li>
+          <li><strong>Вход вручную:</strong> нажмите на <strong>Гость</strong> в правом верхнем углу (или внизу вкладки <strong>Гараж</strong>) и введите никнейм с паролем от 6 символов.</li>
+          <li><strong>Личный кабинет:</strong> нажмите на своё имя в шапке, чтобы посмотреть статистику, текущий сетап и достижения.</li>
+          <li><strong>Иконка на экран «Домой»:</strong> на <strong>Android</strong> — откройте ссылку в Chrome, нажмите <code>⋮</code> → <strong>«Добавить на гл. экран»</strong> (либо через <code>⋮</code> прямо внутри Mini App в Telegram); на <strong>iPhone</strong> — откройте в Safari → <strong>«Поделиться»</strong> → <strong>«На экран Домой»</strong>.</li>
         </ul>
       </div>
     </details>
@@ -1532,7 +1546,6 @@
           lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
-        // Уточнённая поколоночная маска стёкол (не оставляет красной полосы у подоконной линии и не задевает ручки)
         const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
         const darkWinThresh = bodyL > 0.38 ? Math.min(0.36, bodyL * 0.48) : 0.16;
@@ -1563,7 +1576,6 @@
           if (winEnd > winStart + 2) { colWinStart[x] = winStart; colWinEnd[x] = winEnd; }
         }
 
-        // Медианное сглаживание нижней границы стёкол (убирает мелкий зацеп под B-стойкой)
         for (let x = gx0Px; x <= gx1Px; x++) {
           if (colWinStart[x] === -1) continue;
           const sMin = colWinStart[x];
@@ -1721,7 +1733,6 @@
       }
     }
 
-    // === 2. ПОКРАСКА ДИСКОВ (С ЗАЩИТОЙ ТОРМОЗНЫХ ДИСКОВ И БОКОВИН ШИН) ===
     if (needRims) {
       let outerTotal = 0, outerBright = 0;
       const outerVals = [], brightRimVals = [], darkSpokeVals = [];
@@ -1756,7 +1767,6 @@
 
       const outerBrightRatio = outerTotal ? (outerBright / outerTotal) : 0.5;
       const outerMedV = outerVals.length ? outerVals[Math.floor(outerVals.length * 0.55)] : 0.45;
-      // Если внешнее кольцо обода тёмное — это чёрные/тёмные диски, а светлый металл внутри — тормозной диск
       const isDarkWheel = outerBrightRatio < 0.26 && outerMedV < 0.26;
       const rimBaseV = isDarkWheel
         ? (darkSpokeVals.length ? darkSpokeVals[Math.floor(darkSpokeVals.length * 0.72)] : 0.16)
@@ -1781,13 +1791,11 @@
           if (mask <= 0.01) continue;
 
           if (isDarkWheel) {
-            // Красим тёмные спицы и обод, НЕ задевая светлые тормозные диски в средней зоне колеса
             mask *= smoothstep(0.055, 0.105, pv);
             if (dist > rad * 0.21 && dist < rad * 0.79) {
               mask *= 1 - smoothstep(0.19, 0.27, pv);
             }
           } else {
-            // Красим светлые металлические спицы, не задевая блик на резине у края обода
             const pvLo = dist > rad * 0.86 ? 0.34 : 0.27;
             const pvHi = dist > rad * 0.86 ? 0.45 : 0.39;
             mask *= smoothstep(pvLo, pvHi, pv);
