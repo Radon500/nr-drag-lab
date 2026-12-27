@@ -2514,7 +2514,6 @@
     state.phase = 'idle'; soundEngine.playTreeBeep('red'); soundEngine.coastDown(); return;
   }
   const runId = ++state.raceRunId, runCarId = String(state.currentCar.ID);
-    const runId = ++state.raceRunId, runCarId = String(state.currentCar.ID);
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
     state.phase = 'racing'; state.etStart = performance.now(); state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
     soundEngine.startEngine(prof);
