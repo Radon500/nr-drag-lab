@@ -2742,47 +2742,49 @@ function getWheelOverride(carKey) {
 }
 
   
- function drawWheelSpinOverlay(ctx, rect, angle, speedKmh) {
+function drawWheelSpinOverlay(ctx, rect, angle, speedKmh) {
   if (!rect || !Number.isFinite(speedKmh) || speedKmh < 3) return;
 
   const carKey = state.selectedCarId || state.carId || state.carName || state.carModel || '';
   const ov = getWheelOverride(carKey);
 
-  const m = state.spriteMetrics;
-  const cropHNorm = m ? Math.max(0.2, Math.min(1, (m.y1 ?? 1) - (m.y0 ?? 0))) : 1;
-  const tireYNorm = m && typeof m.tireY === 'number'
-    ? Math.max(0, Math.min(1, (m.tireY - (m.y0 ?? 0)) / Math.max(0.01, (m.y1 ?? 1) - (m.y0 ?? 0))))
-    : 1;
-
-  // Радиус: не даём раздуваться на длинных кузовах/пикапах
+  // Радиус: ограничиваем по высоте и длине кузова, чтобы не раздувало на пикапах/SUV
   const baseR = Math.min(rect.h * 0.165, rect.w * 0.088);
   const r = Math.max(7, baseR * (ov?.rMul ?? 1));
 
-  // Ось колеса: от groundY и высоты кропа (если tireY уходит выше края кропа — подтягиваем)
-  const liftFromCrop = Math.max(0, 1 - tireYNorm) * rect.h * 0.45;
-  const yOffsetRatio = ov?.yOffset ?? (0.18 + (1 - cropHNorm) * 0.05);
-  const y = rect.groundY - rect.h * yOffsetRatio - liftFromCrop;
+  // Ось колеса: берем центр по геометрии rect и не даем уйти ниже groundY
+  const groundY = Number.isFinite(rect.groundY) ? rect.groundY : (rect.y + rect.h);
+  const wheelCenterY = rect.y + rect.h * 0.77;
+  const y = ov?.y != null
+    ? rect.y + rect.h * ov.y
+    : Math.min(groundY - r * 0.92, wheelCenterY);
 
-  const xRatios = ov?.x ?? [0.23, 0.74];
+  const xRatios = ov?.x ?? [0.225, 0.79];
   const wheelsX = [rect.x + rect.w * xRatios[0], rect.x + rect.w * xRatios[1]];
 
   const safeAngle = Number.isFinite(angle) ? angle : 0;
-  const alpha = Math.min(0.28, Math.max(0.04, (speedKmh - 3) / 220));
+  const burning = Boolean(state.isBurning);
+  const alpha = Math.min(burning ? 0.2 : 0.28, Math.max(0.04, (speedKmh - 3) / 220));
 
   ctx.save();
   ctx.strokeStyle = `rgba(220, 235, 255, ${alpha.toFixed(3)})`;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = burning ? 0.85 : 1;
 
   for (const wx of wheelsX) {
-    ctx.beginPath();
-    ctx.arc(wx, y, r * 0.78, 0, Math.PI * 2);
-    ctx.stroke();
+    // На бёрнауте рисуем только короткие дуги/спицы, чтобы не спорило с рисунком диска
+    if (!burning) {
+      ctx.beginPath();
+      ctx.arc(wx, y, r * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
+    const spokeInner = burning ? r * 0.28 : r * 0.22;
+    const spokeOuter = burning ? r * 0.68 : r * 0.82;
     for (let i = 0; i < 5; i++) {
       const a = safeAngle + (i * Math.PI * 2) / 5;
       ctx.beginPath();
-      ctx.moveTo(wx + Math.cos(a) * (r * 0.22), y + Math.sin(a) * (r * 0.22));
-      ctx.lineTo(wx + Math.cos(a) * (r * 0.82), y + Math.sin(a) * (r * 0.82));
+      ctx.moveTo(wx + Math.cos(a) * spokeInner, y + Math.sin(a) * spokeInner);
+      ctx.lineTo(wx + Math.cos(a) * spokeOuter, y + Math.sin(a) * spokeOuter);
       ctx.stroke();
     }
   }
