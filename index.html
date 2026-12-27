@@ -2732,9 +2732,9 @@ drawWheelSpinOverlay(ctx, state.carDrawRect, state.wheelAngle || 0, spinSpeed);
 
   const safeAngle = Number.isFinite(angle) ? angle : 0;
   const alpha = Math.min(0.28, Math.max(0.04, (speedKmh - 3) / 220));
-const r = Math.max(7, rect.h * 0.17);
-const y = rect.groundY - r * 1.18;
-const wheelsX = [rect.x + rect.w * 0.23, rect.x + rect.w * 0.735];
+const r = Math.max(7, rect.h * 0.16);
+const y = rect.groundY - r * 1.85;
+const wheelsX = [rect.x + rect.w * 0.21, rect.x + rect.w * 0.76];
 
 
   ctx.save();
