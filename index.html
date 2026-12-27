@@ -458,7 +458,7 @@
     exhaustFlash:0, smoke:[], soundOn:true
   };
 
-  /* === АУДИОДВИЖОК ПОД КАЖДЫЙ ТИП МОТОРА (Web Audio API) === */
+  /* === АУДИОДВИЖОК ПОД КАЖДЫЙ ТИП МОТОРА === */
   function getEngineAudioProfile() {
     const car = state.currentCar || {};
     const engText = String(car.BaseEngine || '').toLowerCase();
@@ -536,8 +536,7 @@
         comp.attack.value = 0.005; comp.release.value = 0.12;
         master = ctx.createGain();
         master.gain.value = state.soundOn ? 0.55 : 0;
-        comp.connect(master);
-        master.connect(ctx.destination);
+        comp.connect(master); master.connect(ctx.destination);
 
         const len = ctx.sampleRate * 2;
         noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -545,26 +544,17 @@
         let b0 = 0, b1 = 0, b2 = 0;
         for (let i = 0; i < len; i++) {
           const white = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + white * 0.029;
-          b1 = 0.985 * b1 + white * 0.032;
-          b2 = 0.950 * b2 + white * 0.048;
+          b0 = 0.997 * b0 + white * 0.029; b1 = 0.985 * b1 + white * 0.032; b2 = 0.950 * b2 + white * 0.048;
           ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.4));
         }
       }
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       return ctx;
     }
 
     function unlock() {
-      const c = ensure();
-      if (!c) return;
-      try {
-        const b = c.createBuffer(1, 1, 22050);
-        const s = c.createBufferSource();
-        s.buffer = b; s.connect(c.destination); s.start(0);
-      } catch (e) {}
+      const c = ensure(); if (!c) return;
+      try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
     }
 
     function setMute(on) {
@@ -593,8 +583,7 @@
 
     function startEngine(profile) {
       if (!state.soundOn) return;
-      const c = ensure();
-      if (!c) return;
+      const c = ensure(); if (!c) return;
       clearTimeout(coastTimer); coastTimer = null;
       if (eng && eng.profileType === profile.type && eng.hasCam === profile.hasCam) return;
       stopEngine(0.08);
@@ -606,20 +595,15 @@
       outGain.connect(comp);
 
       const shaper = c.createWaveShaper();
-      shaper.curve = makeDistCurve(profile.grit);
-      shaper.oversample = '2x';
+      shaper.curve = makeDistCurve(profile.grit); shaper.oversample = '2x';
 
       const mainFilter = c.createBiquadFilter();
       mainFilter.type = 'lowpass';
       mainFilter.Q.value = profile.type.startsWith('v8') ? 2.4 : 1.7;
       mainFilter.frequency.setValueAtTime(profile.fMin, now);
 
-      const bodyGain = c.createGain();
-      bodyGain.gain.value = 0.62;
-
-      shaper.connect(mainFilter);
-      mainFilter.connect(bodyGain);
-      bodyGain.connect(outGain);
+      const bodyGain = c.createGain(); bodyGain.gain.value = 0.62;
+      shaper.connect(mainFilter); mainFilter.connect(bodyGain); bodyGain.connect(outGain);
 
       const osc1 = c.createOscillator(); osc1.type = profile.w1;
       const osc2 = c.createOscillator(); osc2.type = profile.w2;
@@ -636,26 +620,20 @@
       osc3.connect(g3); g3.connect(shaper);
       subOsc.connect(gSub); gSub.connect(mainFilter);
 
-      // Lope / pulse modulation (burble на V8, злой вал на cam, ровнее на I4)
       const lopeOsc = c.createOscillator(); lopeOsc.type = 'sine';
       lopeOsc.frequency.setValueAtTime(profile.lopeHz, now);
-      const lopeGain = c.createGain();
-      lopeGain.gain.setValueAtTime(profile.lopeAmt * 0.5, now);
-      lopeOsc.connect(lopeGain);
-      lopeGain.connect(bodyGain.gain);
+      const lopeGain = c.createGain(); lopeGain.gain.setValueAtTime(profile.lopeAmt * 0.5, now);
+      lopeOsc.connect(lopeGain); lopeGain.connect(bodyGain.gain);
 
-      // Exhaust air roar noise
       const roarSrc = c.createBufferSource(); roarSrc.buffer = noiseBuf; roarSrc.loop = true;
       const roarFilt = c.createBiquadFilter(); roarFilt.type = 'bandpass'; roarFilt.Q.value = 1.1;
       roarFilt.frequency.setValueAtTime(profile.fMin * 1.1, now);
       const roarGain = c.createGain(); roarGain.gain.setValueAtTime(0.02, now);
       roarSrc.connect(roarFilt); roarFilt.connect(roarGain); roarGain.connect(outGain);
 
-      // Turbo whistle + air hiss
       let turboOsc = null, turboNoise = null, turboFilt = null, turboGain = null;
       if (profile.turboVol > 0) {
-        turboOsc = c.createOscillator(); turboOsc.type = 'sine';
-        turboOsc.frequency.setValueAtTime(1400, now);
+        turboOsc = c.createOscillator(); turboOsc.type = 'sine'; turboOsc.frequency.setValueAtTime(1400, now);
         turboNoise = c.createBufferSource(); turboNoise.buffer = noiseBuf; turboNoise.loop = true;
         turboFilt = c.createBiquadFilter(); turboFilt.type = 'bandpass'; turboFilt.Q.value = 7.5;
         turboFilt.frequency.setValueAtTime(2200, now);
@@ -668,7 +646,6 @@
         turboOsc.start(now); turboNoise.start(now);
       }
 
-      // Supercharger whine (LT4 / LSA / Whipple)
       let scOsc1 = null, scOsc2 = null, scGain = null;
       if (profile.scVol > 0) {
         scOsc1 = c.createOscillator(); scOsc1.type = 'sawtooth';
@@ -686,7 +663,6 @@
       }
 
       osc1.start(now); osc2.start(now); osc3.start(now); subOsc.start(now); lopeOsc.start(now); roarSrc.start(now);
-
       eng = {
         profile, profileType: profile.type, hasCam: profile.hasCam,
         outGain, mainFilter, bodyGain, lopeOsc, lopeGain,
@@ -698,28 +674,19 @@
 
     function updateEngine(rpmNorm, loadNorm) {
       if (!state.soundOn || !eng || !ctx) return;
-      const now = ctx.currentTime;
-      const p = eng.profile;
-      const r = clamp01(rpmNorm);
-      const load = clamp01(loadNorm);
+      const now = ctx.currentTime, p = eng.profile, r = clamp01(rpmNorm), load = clamp01(loadNorm);
       const f = p.baseHz + Math.pow(r, 1.08) * (p.maxHz - p.baseHz);
-
       eng.osc1.frequency.setTargetAtTime(f, now, 0.028);
       eng.osc2.frequency.setTargetAtTime(f * p.harmMul * 1.004, now, 0.028);
       eng.osc3.frequency.setTargetAtTime(f * p.harm2Mul * 0.997, now, 0.028);
       eng.subOsc.frequency.setTargetAtTime(Math.max(20, f * p.subMul), now, 0.028);
-
       const cutoff = p.fMin + Math.pow(r, 1.2) * (p.fMax - p.fMin) * (0.45 + load * 0.65);
       eng.mainFilter.frequency.setTargetAtTime(cutoff, now, 0.035);
       eng.outGain.gain.setTargetAtTime((0.18 + load * 0.34 + r * 0.14) * p.stageGain, now, 0.04);
-
-      // Lope сильнее на холостых и плавно сглаживается на высоких оборотах
       eng.lopeOsc.frequency.setTargetAtTime(p.lopeHz + r * 14, now, 0.05);
       eng.lopeGain.gain.setTargetAtTime(p.lopeAmt * (1 - r * 0.65), now, 0.05);
-
       eng.roarFilt.frequency.setTargetAtTime(220 + r * 1450, now, 0.04);
       eng.roarGain.gain.setTargetAtTime(p.roarVol * (0.2 + load * 0.85) * (0.35 + r * 0.65), now, 0.04);
-
       if (eng.turboOsc && eng.turboGain) {
         const boost = Math.max(0, (r - 0.22) / 0.78) * (0.35 + load * 0.65);
         const tFreq = 1350 + boost * 3600;
@@ -727,7 +694,6 @@
         eng.turboFilt.frequency.setTargetAtTime(tFreq * 1.12, now, 0.05);
         eng.turboGain.gain.setTargetAtTime(boost * p.turboVol, now, 0.05);
       }
-
       if (eng.scOsc1 && eng.scGain) {
         const scFreq = 820 + Math.pow(r, 1.05) * 3550;
         eng.scOsc1.frequency.setTargetAtTime(scFreq, now, 0.025);
@@ -754,8 +720,7 @@
       const lfoG = c.createGain(); lfoG.gain.value = 140;
       lfo.connect(lfoG); lfoG.connect(bp.frequency);
       const gain = c.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+      gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
       src.connect(bp); bp.connect(gain); gain.connect(comp);
       src.start(now); lfo.start(now);
       screech = { src, lfo, gain };
@@ -776,15 +741,13 @@
     function playTreeBeep(kind) {
       if (!state.soundOn) return;
       const c = ensure(); if (!c) return;
-      const now = c.currentTime;
-      const osc = c.createOscillator(), g = c.createGain();
+      const now = c.currentTime, osc = c.createOscillator(), g = c.createGain();
       if (kind === 'green') {
         osc.type = 'triangle'; osc.frequency.setValueAtTime(1040, now);
         g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.23);
       } else if (kind === 'red') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(185, now);
-        osc.frequency.linearRampToValueAtTime(140, now + 0.30);
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(185, now); osc.frequency.linearRampToValueAtTime(140, now + 0.30);
         g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
         osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.34);
       } else {
@@ -798,69 +761,41 @@
       if (!state.soundOn) return;
       const c = ensure(); if (!c) return;
       const now = c.currentTime;
-
-      // Краткий провал тяги в момент переключения
       if (eng) {
         eng.outGain.gain.cancelScheduledValues(now);
         eng.outGain.gain.setValueAtTime(0.14, now);
         eng.outGain.gain.linearRampToValueAtTime(0.50 * profile.stageGain, now + 0.11);
       }
-
-      // Отстрел выхлопа (у V8 громче и ниже, у I4/V6 короче и звонче)
       if (profile.popVol > 0.05) {
         const src = c.createBufferSource(); src.buffer = noiseBuf;
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(profile.type.startsWith('v8') ? 210 : 420, now);
-        bp.Q.value = 1.4;
-        const g = c.createGain();
-        const vol = profile.popVol * (isPerfect ? 1.15 : 0.85);
-        g.gain.setValueAtTime(vol, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-        src.connect(bp); bp.connect(g); g.connect(comp);
-        src.start(now); src.stop(now + 0.14);
-
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(profile.type.startsWith('v8') ? 210 : 420, now); bp.Q.value = 1.4;
+        const g = c.createGain(), vol = profile.popVol * (isPerfect ? 1.15 : 0.85);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        src.connect(bp); bp.connect(g); g.connect(comp); src.start(now); src.stop(now + 0.14);
         if (profile.type.startsWith('v8')) {
           const thump = c.createOscillator(); thump.type = 'sine';
-          thump.frequency.setValueAtTime(105, now);
-          thump.frequency.exponentialRampToValueAtTime(38, now + 0.11);
-          const tg = c.createGain();
-          tg.gain.setValueAtTime(vol * 0.85, now);
-          tg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          thump.connect(tg); tg.connect(comp);
-          thump.start(now); thump.stop(now + 0.13);
+          thump.frequency.setValueAtTime(105, now); thump.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+          const tg = c.createGain(); tg.gain.setValueAtTime(vol * 0.85, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          thump.connect(tg); tg.connect(comp); thump.start(now); thump.stop(now + 0.13);
         }
       }
-
-      // Сброс турбины (BOV psssh / stututu) только для турбо-моторов
       if (profile.bovVol > 0.05) {
         const src = c.createBufferSource(); src.buffer = noiseBuf;
         const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.Q.value = 3.2;
-        hp.frequency.setValueAtTime(3400, now);
-        hp.frequency.exponentialRampToValueAtTime(1450, now + 0.24);
-        const g = c.createGain();
-        const v = profile.bovVol;
-        // Лёгкий двойной флаттер сброса
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(v, now + 0.02);
-        g.gain.linearRampToValueAtTime(v * 0.28, now + 0.075);
-        g.gain.linearRampToValueAtTime(v * 0.72, now + 0.115);
+        hp.frequency.setValueAtTime(3400, now); hp.frequency.exponentialRampToValueAtTime(1450, now + 0.24);
+        const g = c.createGain(), v = profile.bovVol;
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(v, now + 0.02);
+        g.gain.linearRampToValueAtTime(v * 0.28, now + 0.075); g.gain.linearRampToValueAtTime(v * 0.72, now + 0.115);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        src.connect(hp); hp.connect(g); g.connect(comp);
-        src.start(now); src.stop(now + 0.26);
+        src.connect(hp); hp.connect(g); g.connect(comp); src.start(now); src.stop(now + 0.26);
       }
     }
 
-    function stopAll() {
-      stopScreech();
-      stopEngine(0.12);
-    }
-
+    function stopAll() { stopScreech(); stopEngine(0.12); }
     return { unlock, setMute, startEngine, updateEngine, coastDown, stopEngine, startScreech, stopScreech, playTreeBeep, playShift, stopAll };
   })();
 
-  ['pointerdown', 'touchstart', 'click'].forEach(ev => {
-    window.addEventListener(ev, () => soundEngine.unlock(), { once: true, passive: true });
-  });
+  ['pointerdown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, () => soundEngine.unlock(), { once: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) soundEngine.stopAll(); });
 
   function fmtNum(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -876,13 +811,8 @@
 
   async function apiPost(payload, timeoutMs = 12000) {
     const resp = await withTimeout(
-      fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      }),
-      timeoutMs,
-      'API'
+      fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }),
+      timeoutMs, 'API'
     );
     const text = await resp.text();
     try { return JSON.parse(text); }
@@ -890,8 +820,7 @@
   }
 
   function normalizePaint(raw) {
-    let body = Object.assign({}, BODY_PRESETS[0]);
-    let rims = Object.assign({}, RIM_PRESETS[0]);
+    let body = Object.assign({}, BODY_PRESETS[0]), rims = Object.assign({}, RIM_PRESETS[0]);
     if (raw && raw.body) {
       if (raw.body.id && raw.body.id !== 'custom') {
         const mb = BODY_PRESETS.find(x => x.id === raw.body.id);
@@ -913,15 +842,12 @@
   }
 
   function getDraftCostInfo() {
-    const carId = state.currentCar ? state.currentCar.ID : '';
-    const applied = getCarPaint(carId);
-    const draft = normalizePaint(state.paintDraft || applied);
+    const carId = state.currentCar ? state.currentCar.ID : '', applied = getCarPaint(carId), draft = normalizePaint(state.paintDraft || applied);
     const bodyChanged = getPaintPartKey(draft.body) !== getPaintPartKey(applied.body);
     const rimsChanged = getPaintPartKey(draft.rims) !== getPaintPartKey(applied.rims);
     const bodyCost = (bodyChanged && getPaintPartKey(draft.body) !== 'stock') ? state.paintPrices.body : 0;
     const rimsCost = (rimsChanged && getPaintPartKey(draft.rims) !== 'stock') ? state.paintPrices.rims : 0;
-    const isAdmin = Boolean(state.user && state.user.Role === 'admin');
-    const rawCost = bodyCost + rimsCost;
+    const isAdmin = Boolean(state.user && state.user.Role === 'admin'), rawCost = bodyCost + rimsCost;
     return { applied, draft, bodyChanged, rimsChanged, hasChanges: bodyChanged || rimsChanged, rawCost, finalCost: isAdmin ? 0 : rawCost, isAdmin };
   }
 
@@ -955,16 +881,12 @@
   function updateUserBadge() {
     const ava = document.getElementById('userAvatar'), nickEl = document.getElementById('userNickEl'), balEl = document.getElementById('userBalEl');
     if (!state.user) {
-      if (ava) ava.textContent = 'Г';
-      if (nickEl) nickEl.textContent = 'Гость';
-      if (balEl) balEl.textContent = 'Войти • 0 NR';
-      return;
+      if (ava) ava.textContent = 'Г'; if (nickEl) nickEl.textContent = 'Гость'; if (balEl) balEl.textContent = 'Войти • 0 NR'; return;
     }
     const nick = String(state.user.Nickname || 'Пилот').trim();
     const bal = state.user.Role === 'admin' ? 'ADMIN ∞' : `${fmtNum(state.user.Credits)} NR`;
     if (ava) ava.textContent = (nick[0] || 'P').toUpperCase();
-    if (nickEl) nickEl.textContent = nick;
-    if (balEl) balEl.textContent = bal;
+    if (nickEl) nickEl.textContent = nick; if (balEl) balEl.textContent = bal;
   }
 
   function openCabinet() { renderCabinetModal(); document.getElementById('cabinetModal').classList.remove('hidden'); }
@@ -979,8 +901,7 @@
     return '🏅 ' + code;
   }
   function renderCabinetModal() {
-    const box = document.getElementById('cabinetBody');
-    if (!box) return;
+    const box = document.getElementById('cabinetBody'); if (!box) return;
     if (!state.user) {
       box.innerHTML = `
         <div class="modal-head">
@@ -1046,10 +967,8 @@
   }
 
   async function doCabinetLogin() {
-    const nick = (document.getElementById('cabNickInput').value || '').trim();
-    const pin = (document.getElementById('cabPinInput').value || '').trim();
-    const msg = document.getElementById('cabAuthMsg');
-    if (msg) msg.textContent = 'Вход...';
+    const nick = (document.getElementById('cabNickInput').value || '').trim(), pin = (document.getElementById('cabPinInput').value || '').trim();
+    const msg = document.getElementById('cabAuthMsg'); if (msg) msg.textContent = 'Вход...';
     const res = await apiPost({ action: 'login', nickname: nick, pin });
     if (!res || !res.ok) { if (msg) msg.textContent = (res && res.error) || 'Ошибка входа'; return; }
     saveAuth(res.user, res.sessionToken);
@@ -1082,9 +1001,7 @@
         if (fresh && fresh.ok && fresh.user) { saveAuth(fresh.user, saved.token); setMsg(''); return; }
       }
     } catch (e) {}
-    try {
-      if (await trySignedLink(localStorage.getItem('nr_drag_signed_link') || '', false)) return;
-    } catch (e) {}
+    try { if (await trySignedLink(localStorage.getItem('nr_drag_signed_link') || '', false)) return; } catch (e) {}
     if (tg && tg.initData) {
       try {
         const res = await apiPost({ action: 'tgAuth', initData: tg.initData });
@@ -1117,8 +1034,7 @@
         state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : '');
         state.previewPaintedImg = state.paintedImg;
       }
-      renderShop();
-      if (state.shopCat === 'paint') renderStage();
+      renderShop(); if (state.shopCat === 'paint') renderStage();
     }
     if (name === 'race') drawStrip();
     if (name === 'top') { renderChallenges(); renderLb(); }
@@ -1193,13 +1109,13 @@
     } catch (e) { return fallback; }
   }
 
+  /* === ТОЧНЫЙ ПОИСК ДИСКОВ ПО ИЗОЛИРОВАННОМУ КОНТУРУ ВНУТРИ ШИНЫ === */
   function detectWheelGeometry(data, w, h, minX, maxX, minY, maxY, car) {
     const bw = maxX - minX, bh = maxY - minY;
     const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
     const f2 = (Number(car && car.WheelRearX) || 76) / 100;
     const leftRatio = Math.min(f1, f2), rightRatio = Math.max(f1, f2);
-    const rOuter = Math.min(bw * 0.085, bh * 0.295);
-    const rRim = rOuter * 0.67;
+    const estROuter = Math.min(bw * 0.082, bh * 0.285);
 
     const locateWheel = (ratio) => {
       const expCx = minX + bw * ratio;
@@ -1233,27 +1149,76 @@
 
       let cx0 = contactCnt >= 6 && rx > lx ? (lx + rx) * 0.5 : expCx;
       cx0 = Math.max(expCx - bw * 0.05, Math.min(expCx + bw * 0.05, cx0));
-      const baseCy = wBot - rOuter * 0.96;
 
-      let sumX = 0, sumY = 0, cnt = 0;
-      const rx0 = Math.max(minX, Math.floor(cx0 - rRim)), rx1 = Math.min(maxX, Math.ceil(cx0 + rRim));
-      const ry0 = Math.max(minY, Math.floor(baseCy - rRim)), ry1 = Math.min(wBot, Math.ceil(baseCy + rRim));
-      for (let y = ry0; y <= ry1; y += 2) {
-        for (let x = rx0; x <= rx1; x += 2) {
-          if (Math.hypot(x - cx0, y - baseCy) > rRim * 0.90) continue;
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 190) continue;
+      const boxX0 = Math.max(minX, Math.floor(cx0 - bw * 0.095));
+      const boxX1 = Math.min(maxX, Math.ceil(cx0 + bw * 0.095));
+      const boxY0 = Math.max(minY, Math.floor(Math.min(minY + bh * 0.45, wBot - estROuter * 2.15)));
+      const boxY1 = wBot;
+      const locW = boxX1 - boxX0 + 1, locH = boxY1 - boxY0 + 1;
+
+      if (locW > 8 && locH > 8) {
+        const locSize = locW * locH, ext = new Uint8Array(locSize), q = new Int32Array(locSize);
+        let head = 0, tail = 0;
+
+        const isBodyOrBright = (gx, gy) => {
+          const idx = (gy * w + gx) * 4;
+          if (data[idx + 3] < 80) return true;
           const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
-          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-          if (mx > 0.22 && (mx - mn) < 0.13) { sumX += x; sumY += y; cnt++; }
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+          return lum > 0.24 || chroma > 0.11;
+        };
+
+        for (let lx2 = 0; lx2 < locW; lx2++) {
+          if (isBodyOrBright(boxX0 + lx2, boxY0)) { ext[lx2] = 1; q[tail++] = lx2; }
+        }
+        for (let ly2 = 1; ly2 < locH; ly2++) {
+          const pL = ly2 * locW, pR = ly2 * locW + (locW - 1);
+          if (isBodyOrBright(boxX0, boxY0 + ly2) && !ext[pL]) { ext[pL] = 1; q[tail++] = pL; }
+          if (isBodyOrBright(boxX1, boxY0 + ly2) && !ext[pR]) { ext[pR] = 1; q[tail++] = pR; }
+        }
+
+        while (head < tail) {
+          const cur = q[head++], cx2 = cur % locW, cy2 = (cur - cx2) / locW;
+          if (cx2 > 0) { const n = cur - 1; if (!ext[n] && isBodyOrBright(boxX0 + cx2 - 1, boxY0 + cy2)) { ext[n] = 1; q[tail++] = n; } }
+          if (cx2 < locW - 1) { const n = cur + 1; if (!ext[n] && isBodyOrBright(boxX0 + cx2 + 1, boxY0 + cy2)) { ext[n] = 1; q[tail++] = n; } }
+          if (cy2 > 0) { const n = cur - locW; if (!ext[n] && isBodyOrBright(boxX0 + cx2, boxY0 + cy2 - 1)) { ext[n] = 1; q[tail++] = n; } }
+          if (cy2 < locH - 1) { const n = cur + locW; if (!ext[n] && isBodyOrBright(boxX0 + cx2, boxY0 + cy2 + 1)) { ext[n] = 1; q[tail++] = n; } }
+        }
+
+        const estCy = wBot - estROuter * 0.96;
+        let rMinX = boxX1, rMaxX = boxX0, rMinY = boxY1, rMaxY = boxY0, rimCnt = 0;
+        for (let ly2 = 1; ly2 < locH - 1; ly2++) {
+          for (let lx2 = 1; lx2 < locW - 1; lx2++) {
+            const lp = ly2 * locW + lx2;
+            if (ext[lp]) continue;
+            const gx = boxX0 + lx2, gy = boxY0 + ly2;
+            if (Math.hypot(gx - cx0, gy - estCy) > estROuter * 1.15) continue;
+            const idx = (gy * w + gx) * 4;
+            if (data[idx + 3] < 180) continue;
+            const r = data[idx] / 255, g = data[idx + 1] / 255, b = data[idx + 2] / 255;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), chroma = mx - mn, redLead = r - Math.max(g, b);
+            if (mx > 0.24 && chroma < 0.14 && redLead < 0.08) {
+              if (gx < rMinX) rMinX = gx; if (gx > rMaxX) rMaxX = gx;
+              if (gy < rMinY) rMinY = gy; if (gy > rMaxY) rMaxY = gy;
+              rimCnt++;
+            }
+          }
+        }
+
+        const rimW = rMaxX - rMinX + 1, rimH = rMaxY - rMinY + 1;
+        const aspect = rimH > 0 ? rimW / rimH : 0;
+        if (rimCnt >= 35 && aspect > 0.72 && aspect < 1.38 && rimW > bw * 0.055 && rimW < bw * 0.165) {
+          const cx = (rMinX + rMaxX) * 0.5;
+          const cy = (rMinY + rMaxY) * 0.5;
+          const rRim = Math.max(rimW, rimH) * 0.5 + 1.5;
+          const rOuter = Math.max(rRim * 1.24, wBot - cy);
+          return { cx, cy, rOuter, rRim, exactRim: true };
         }
       }
-      if (cnt < 12) return { cx: cx0, cy: baseCy, rOuter, rRim };
-      return {
-        cx: Math.max(cx0 - bw * 0.015, Math.min(cx0 + bw * 0.015, sumX / cnt)),
-        cy: Math.max(baseCy - bh * 0.025, Math.min(baseCy + bh * 0.025, sumY / cnt)),
-        rOuter, rRim
-      };
+
+      const fallbackROuter = Math.min(bw * 0.078, bh * 0.275);
+      return { cx: cx0, cy: wBot - fallbackROuter * 0.96, rOuter: fallbackROuter, rRim: fallbackROuter * 0.70, exactRim: false };
     };
 
     return [locateWheel(leftRatio), locateWheel(rightRatio)];
@@ -1377,8 +1342,8 @@
             const [ph, ps, pv, chroma] = rgbToHsv(r, g, b);
             if (pv < 0.06) continue;
             const inRim =
-              Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rRim * 0.94 ||
-              Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rRim * 0.94;
+              Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rRim * 0.96 ||
+              Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rRim * 0.96;
             if (inRim && chroma < 0.22) continue;
             const hueKeep = 1 - smoothstep(0.085, 0.19, hueDist(ph, bodyH));
             if (hueKeep <= 0.01) continue;
@@ -1395,7 +1360,7 @@
         const isPickup = bodyType.includes('pickup');
         const glassX0 = isLongGlass ? 0.08 : (isPickup ? 0.30 : 0.17);
         const glassX1 = isLongGlass ? 0.78 : (isPickup ? 0.75 : 0.73);
-        const glassY1 = isLongGlass ? 0.47 : 0.45;
+        const glassY1 = isLongGlass ? 0.45 : 0.42;
         const lumArr = new Float32Array(total), open = new Uint8Array(total), winMask = new Uint8Array(total), lampMask = new Uint8Array(total);
 
         for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
@@ -1404,30 +1369,68 @@
           lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
+        // Маска стёкол сверху вниз до подоконной линии (не задевает дверные ручки!)
         const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
-        const darkWinThresh = bodyL > 0.38 ? Math.min(0.38, bodyL * 0.50) : 0.16;
-        const lowerGlassMax = bodyL > 0.38 ? Math.min(0.68, bodyL * 0.76) : 0.24;
+        const darkWinThresh = bodyL > 0.38 ? Math.min(0.36, bodyL * 0.48) : 0.16;
+        const beltlineThresh = bodyL > 0.38 ? Math.min(0.72, bodyL * 0.80) : 0.24;
+
+        const colWinStart = new Int32Array(w).fill(-1);
+        const colWinEnd = new Int32Array(w).fill(-1);
 
         for (let x = gx0Px; x <= gx1Px; x++) {
           let topY = -1;
           for (let y = minY; y <= maxWinYPx; y++) { if (orig[(y * w + x) * 4 + 3] > 140) { topY = y; break; } }
           if (topY === -1) continue;
-          const roofSkip = topY + Math.max(3, Math.round(bh * 0.045));
+          const roofSkip = topY + Math.max(3, Math.round(bh * 0.042));
           let winStart = -1;
-          for (let y = roofSkip; y <= maxWinYPx; y++) { const p = y * w + x; if (orig[p * 4 + 3] > 140 && lumArr[p] < darkWinThresh) { winStart = y; break; } }
-          if (winStart === -1) continue;
-          let winEnd = -1;
-          for (let y = maxWinYPx; y >= winStart; y--) { const p = y * w + x; if (orig[p * 4 + 3] > 140 && lumArr[p] < lowerGlassMax) { winEnd = y; break; } }
-          if (winEnd > winStart + 2) {
-            for (let y = Math.max(minY, winStart - 1); y <= Math.min(maxY, winEnd + 1); y++) winMask[y * w + x] = 1;
+          for (let y = roofSkip; y <= maxWinYPx; y++) {
+            const p = y * w + x;
+            if (orig[p * 4 + 3] > 140 && lumArr[p] < darkWinThresh) { winStart = y; break; }
           }
+          if (winStart === -1) continue;
+
+          let winEnd = winStart, brightRun = 0;
+          for (let y = winStart; y <= maxWinYPx; y++) {
+            const p = y * w + x;
+            if (orig[p * 4 + 3] < 100) break;
+            if (lumArr[p] >= beltlineThresh) {
+              brightRun++;
+              if (brightRun >= 2) break;
+            } else {
+              brightRun = 0;
+              winEnd = y;
+            }
+          }
+          if (winEnd > winStart + 2) { colWinStart[x] = winStart; colWinEnd[x] = winEnd; }
         }
 
-        const lx0 = Math.max(minX, Math.floor(minX + bw * 0.84)), ly0 = Math.max(minY, Math.floor(minY + bh * 0.42)), ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
+        // Медианное сглаживание нижней кромки стёкол (убирает красные зубцы внутри окна)
+        for (let x = gx0Px; x <= gx1Px; x++) {
+          if (colWinStart[x] === -1) continue;
+          const sMin = colWinStart[x];
+          let eMax = colWinEnd[x];
+          const nearEnds = [];
+          for (let dx = -3; dx <= 3; dx++) {
+            const nx2 = x + dx;
+            if (nx2 >= gx0Px && nx2 <= gx1Px && colWinEnd[nx2] !== -1) nearEnds.push(colWinEnd[nx2]);
+          }
+          if (nearEnds.length >= 3) {
+            nearEnds.sort((a, b) => a - b);
+            const medEnd = nearEnds[Math.floor(nearEnds.length / 2)];
+            if (Math.abs(eMax - medEnd) > 3) eMax = medEnd;
+          }
+          for (let y = Math.max(minY, sMin - 1); y <= Math.min(maxY, eMax + 1); y++) winMask[y * w + x] = 1;
+        }
+
+        // Маска фар и решётки (строго правее передней арки, не задевая крыло)
+        const frontW = wheels[1];
+        const lx0 = Math.max(minX, Math.floor(Math.max(minX + bw * 0.855, frontW.cx + frontW.rOuter * 0.82)));
+        const ly0 = Math.max(minY, Math.floor(minY + bh * 0.42)), ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
         for (let y = ly0; y <= ly1; y++) {
           const ny = (y - minY) / bh;
           for (let x = lx0; x <= maxX; x++) {
+            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.18) continue;
             const p = y * w + x;
             if (orig[p * 4 + 3] < 80) continue;
             const nx = (x - minX) / bw;
@@ -1438,29 +1441,29 @@
                 if (orig[q * 4 + 3] < 80) continue;
                 const l = lumArr[q]; if (l < lo) lo = l; if (l > hi) hi = l;
               }
-            const inHeadlightBand = ny >= 0.43 && ny <= 0.67 && nx >= 0.85, inGrilleEdge = nx >= 0.935 && ny >= 0.45 && ny <= 0.78;
+            const inHeadlightBand = ny >= 0.43 && ny <= 0.63 && nx >= 0.86;
+            const inGrilleEdge = nx >= 0.945 && ny >= 0.45 && ny <= 0.78;
             if (bodyL > 0.38) {
-              if (inHeadlightBand && (hi - lo) > 0.25 && lo < bodyL * 0.50) lampMask[p] = 1;
+              if (inHeadlightBand && (hi - lo) > 0.27 && lo < bodyL * 0.48) lampMask[p] = 1;
               else if (inGrilleEdge && lo < bodyL * 0.44) lampMask[p] = 1;
             } else if (inHeadlightBand && lumArr[p] > Math.max(0.42, bodyL * 1.65)) lampMask[p] = 1;
           }
         }
-        for (let pass = 0; pass < 2; pass++) {
-          const nextLamp = lampMask.slice();
-          for (let y = ly0 + 1; y < ly1; y++) {
-            const ny = (y - minY) / bh;
-            for (let x = lx0 + 1; x < maxX; x++) {
-              const p = y * w + x;
-              if (lampMask[p] || orig[p * 4 + 3] < 80) continue;
-              const nx = (x - minX) / bw;
-              if (ny > 0.70 && nx < 0.93) continue;
-              if (lampMask[p - 1] || lampMask[p + 1] || lampMask[p - w] || lampMask[p + w]) {
-                if (lumArr[p] < bodyL * 0.86 || lumArr[p] > 0.90 || nx > 0.93) nextLamp[p] = 1;
-              }
+        const nextLamp = lampMask.slice();
+        for (let y = ly0 + 1; y < ly1; y++) {
+          const ny = (y - minY) / bh;
+          for (let x = lx0 + 1; x < maxX; x++) {
+            if (Math.hypot(x - frontW.cx, y - frontW.cy) < frontW.rOuter * 1.18) continue;
+            const p = y * w + x;
+            if (lampMask[p] || orig[p * 4 + 3] < 80) continue;
+            const nx = (x - minX) / bw;
+            if (ny > 0.64 && nx < 0.945) continue;
+            if (lampMask[p - 1] || lampMask[p + 1] || lampMask[p - w] || lampMask[p + w]) {
+              if (lumArr[p] < bodyL * 0.84 || lumArr[p] > 0.92 || nx > 0.945) nextLamp[p] = 1;
             }
           }
-          lampMask.set(nextLamp);
         }
+        lampMask.set(nextLamp);
 
         const barrierLum = bodyL > 0.38 ? Math.max(0.20, Math.min(0.29, bodyL * 0.40)) : 0.09;
         for (let y = minY; y <= maxY; y++) {
@@ -1566,11 +1569,11 @@
         const rx0 = Math.max(minX, Math.floor(wl.cx - wl.rRim)), rx1 = Math.min(maxX, Math.ceil(wl.cx + wl.rRim));
         const ry0 = Math.max(minY, Math.floor(wl.cy - wl.rRim)), ry1 = Math.min(maxY, Math.ceil(wl.cy + wl.rRim));
         for (let y = ry0; y <= ry1; y += 2) for (let x = rx0; x <= rx1; x += 2) {
-          if (Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim * 0.96) continue;
+          if (Math.hypot(x - wl.cx, y - wl.cy) > wl.rRim * 0.98) continue;
           const idx = (y * w + x) * 4;
           if (orig[idx + 3] < 160) continue;
           const [, , pv, chroma] = rgbToHsv(orig[idx] / 255, orig[idx + 1] / 255, orig[idx + 2] / 255);
-          if (pv > 0.14 && chroma < 0.14) rimVals.push(pv);
+          if (pv > 0.18 && chroma < 0.14) rimVals.push(pv);
         }
       }
       rimVals.sort((a, b) => a - b);
@@ -1579,16 +1582,18 @@
 
       for (let wi = 0; wi < wheels.length; wi++) {
         const wl = wheels[wi], rad = wl.rRim;
+        const pvLo = wl.exactRim ? 0.19 : 0.12;
+        const pvHi = wl.exactRim ? 0.29 : 0.23;
         const rx0 = Math.max(minX, Math.floor(wl.cx - rad * 1.06)), rx1 = Math.min(maxX, Math.ceil(wl.cx + rad * 1.06));
         const ry0 = Math.max(minY, Math.floor(wl.cy - rad * 1.06)), ry1 = Math.min(maxY, Math.ceil(wl.cy + rad * 1.06));
         for (let y = ry0; y <= ry1; y++) for (let x = rx0; x <= rx1; x++) {
           const dist = Math.hypot(x - wl.cx, y - wl.cy);
-          if (dist > rad * 1.04) continue;
+          if (dist > rad * 1.05) continue;
           const idx = (y * w + x) * 4;
           if (orig[idx + 3] < 100) continue;
           const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
           const [ph, , pv, chroma] = rgbToHsv(r, g, b);
-          let mask = (1 - smoothstep(rad * 0.88, rad * 1.03, dist)) * smoothstep(0.11, 0.24, pv);
+          let mask = (1 - smoothstep(rad * 0.93, rad * 1.05, dist)) * smoothstep(pvLo, pvHi, pv);
           if (mask <= 0.01) continue;
           const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
           if (redLead > 0.09) mask *= 1 - smoothstep(0.09, 0.18, redLead);
@@ -1641,8 +1646,7 @@
   }
 
   async function ensureReadableSpriteForPaint() {
-    const car = state.currentCar;
-    if (!car || !car.PhotoURL) return;
+    const car = state.currentCar; if (!car || !car.PhotoURL) return;
     const rawUrl = String(car.PhotoURL).trim();
     if (state.imgCache[rawUrl] && String(state.imgCache[rawUrl]).startsWith('data:')) return;
     const reqId = state.spriteReqId;
@@ -1671,8 +1675,7 @@
     ).join('');
   }
   function renderGaragePaintSummary() {
-    const el = document.getElementById('garagePaintInfo');
-    if (!el) return;
+    const el = document.getElementById('garagePaintInfo'); if (!el) return;
     const paint = getCarPaint(state.currentCar ? state.currentCar.ID : '');
     el.innerHTML = `Кузов: <strong>${escHtml(paint.body.name || 'Сток')}</strong> • Диски: <strong>${escHtml(paint.rims.name || 'Сток')}</strong>`;
   }
@@ -1710,12 +1713,10 @@
   }
   async function buyPaintDraft() {
     if (!state.currentCar) return;
-    const info = getDraftCostInfo();
-    if (!info.hasChanges) return;
+    const info = getDraftCostInfo(); if (!info.hasChanges) return;
     if (!state.user || !state.sessionToken) { openCabinet(); return; }
     const msgEl = document.getElementById('paintSaveMsg'), buyBtn = document.getElementById('paintBuyBtn');
-    if (buyBtn) buyBtn.disabled = true;
-    if (msgEl) msgEl.textContent = 'Применяем покраску...';
+    if (buyBtn) buyBtn.disabled = true; if (msgEl) msgEl.textContent = 'Применяем покраску...';
     try {
       const res = await apiPost({
         action: 'saveCarPaint', userId: state.user.UserID, sessionToken: state.sessionToken,
@@ -1723,8 +1724,7 @@
       });
       if (!res || !res.ok) { if (msgEl) msgEl.textContent = (res && res.error) || 'Не удалось оплатить покраску'; syncPaintBoothUi(true); return; }
       if (res.credits !== undefined) state.user.Credits = res.credits;
-      state.user.CarID = state.currentCar.ID;
-      state.user.Color = JSON.stringify(info.draft);
+      state.user.CarID = state.currentCar.ID; state.user.Color = JSON.stringify(info.draft);
       state.paintMap[String(state.currentCar.ID)] = normalizePaint(info.draft);
       try { localStorage.setItem(PAINT_KEY, JSON.stringify(state.paintMap)); } catch (e) {}
       state.paintDraft = getCarPaint(state.currentCar.ID);
@@ -1817,8 +1817,7 @@
     const car = state.cars.find(c => String(c.ID) === String(document.getElementById('carTransSelect').value));
     if (!car) return;
     soundEngine.stopAll();
-    state.currentCar = car;
-    state.paintDraft = getCarPaint(car.ID);
+    state.currentCar = car; state.paintDraft = getCarPaint(car.ID);
     const drives = String(car.Drivetrain || 'RWD').split('/').map(s => s.trim()).filter(Boolean);
     setSelect(document.getElementById('carDriveSelect'), drives.map(d => ({ value:d, label:d })), drives[0]);
     state.selectedDrive = drives[0] || 'RWD';
@@ -1843,8 +1842,7 @@
   async function loadSprite(car) {
     const reqId = ++state.spriteReqId;
     state.carImg = null; state.paintedImg = null; state.previewPaintedImg = null; state.spriteMetrics = null;
-    const stage = document.getElementById('carStage');
-    const rawUrl = String(car.PhotoURL || '').trim();
+    const stage = document.getElementById('carStage'), rawUrl = String(car.PhotoURL || '').trim();
     if (!rawUrl) { stage.innerHTML = '<div class="no-sprite">Нет спрайта</div>'; renderStage(); return; }
     stage.innerHTML = '<div class="no-sprite">Загрузка спрайта...</div>';
 
@@ -1852,9 +1850,7 @@
       if (reqId !== state.spriteReqId) return;
       if (cacheVal) state.imgCache[rawUrl] = cacheVal;
       stage.innerHTML = '<canvas id="stageCanvas"></canvas>';
-      state.carImg = img;
-      state.spriteMetrics = computeSpriteMetrics(img);
-      refreshAppliedSprite();
+      state.carImg = img; state.spriteMetrics = computeSpriteMetrics(img); refreshAppliedSprite();
     };
 
     const cached = state.imgCache[rawUrl];
@@ -1922,8 +1918,7 @@
     const cats = ['engine','trans','tires','wheels','drop','paint'];
     document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => el.classList.toggle('active', cats[i] === cat));
     if (cat === 'paint') { state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : ''); state.previewPaintedImg = state.paintedImg; }
-    renderShop();
-    if (cat === 'paint') renderStage();
+    renderShop(); if (cat === 'paint') renderStage();
   }
 
   function getBuildStats() {
@@ -2017,8 +2012,7 @@
     const res = await apiPost({ action:'buyUpgrade', userId:state.user.UserID, sessionToken:state.sessionToken, itemId });
     if (!res || !res.ok) { alert((res && res.error) || 'Ошибка'); return; }
     state.user.Credits = res.credits; state.user[res.field] = res.value;
-    soundEngine.stopAll();
-    saveAuth(state.user, state.sessionToken);
+    soundEngine.stopAll(); saveAuth(state.user, state.sessionToken);
   }
 
   function updateShiftIndicators(isMT) {
@@ -2045,8 +2039,7 @@
     if (e) e.preventDefault();
     if (state.phase === 'racing' || state.burnTimer) return;
     soundEngine.unlock();
-    const prof = getEngineAudioProfile();
-    soundEngine.startEngine(prof);
+    soundEngine.startEngine(getEngineAudioProfile());
     soundEngine.startScreech();
     state.isBurning = true;
     state.burnTimer = setInterval(() => {
@@ -2079,8 +2072,7 @@
   }
   function startTree() {
     if (!state.currentCar) return;
-    soundEngine.unlock();
-    stopBurn();
+    soundEngine.unlock(); stopBurn();
     if (state.raceRaf) { cancelAnimationFrame(state.raceRaf); state.raceRaf = null; }
     state.timers.forEach(clearTimeout); state.timers = [];
     ['b1','b2','b3','bg','br'].forEach(id => document.getElementById(id).className = 'bulb');
@@ -2098,27 +2090,23 @@
     document.getElementById('raceStatus').textContent = 'Готовность на старте... ждите зелёный!';
     updateShiftIndicators(false); drawStrip();
 
-    const prof = getEngineAudioProfile();
-    soundEngine.startEngine(prof);
+    soundEngine.startEngine(getEngineAudioProfile());
     soundEngine.updateEngine(0.26, 0.35);
 
     const delay = 700 + Math.floor(Math.random() * 2300), mode = document.getElementById('treeMode').value, step = mode === 'pro' ? 400 : 500;
     if (mode === 'pro') {
       state.timers.push(setTimeout(() => {
         ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow'));
-        soundEngine.playTreeBeep('yellow');
-        soundEngine.updateEngine(0.40, 0.55);
+        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.40, 0.55);
       }, delay));
     } else {
       ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => {
         document.getElementById(id).classList.add('yellow');
-        soundEngine.playTreeBeep('yellow');
-        soundEngine.updateEngine(0.30 + i * 0.06, 0.42 + i * 0.08);
+        soundEngine.playTreeBeep('yellow'); soundEngine.updateEngine(0.30 + i * 0.06, 0.42 + i * 0.08);
       }, delay + i * step)));
     }
     state.timers.push(setTimeout(() => {
-      document.getElementById('bg').classList.add('green');
-      state.greenAt = performance.now();
+      document.getElementById('bg').classList.add('green'); state.greenAt = performance.now();
       document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!';
       soundEngine.playTreeBeep('green');
     }, delay + (mode === 'pro' ? 400 : 1500)));
@@ -2131,10 +2119,7 @@
     if (!state.greenAt) {
       state.timers.forEach(clearTimeout); state.timers = [];
       document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
-      state.phase = 'idle';
-      soundEngine.playTreeBeep('red');
-      soundEngine.coastDown();
-      return;
+      state.phase = 'idle'; soundEngine.playTreeBeep('red'); soundEngine.coastDown(); return;
     }
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
     state.phase = 'racing'; state.etStart = performance.now(); state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
@@ -2157,11 +2142,7 @@
         state.rpm = Math.min(0.99, state.rpm + ((0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24)) * dt);
       } else {
         let targetGear = 1; for (let i = 0; i < shiftPoints.length; i++) if (p >= shiftPoints[i]) targetGear = i + 2;
-        if (targetGear > state.gear) {
-          state.gear = targetGear;
-          state.exhaustFlash = 1;
-          soundEngine.playShift(prof, true);
-        }
+        if (targetGear > state.gear) { state.gear = targetGear; state.exhaustFlash = 1; soundEngine.playShift(prof, true); }
         const segStart = state.gear === 1 ? 0 : shiftPoints[state.gear - 2], segEnd = state.gear >= maxG ? 1 : shiftPoints[state.gear - 1];
         const segP = clamp01((p - segStart) / Math.max(0.05, segEnd - segStart));
         state.rpm = (state.gear === 1 ? 0.34 : 0.52) + segP * ((state.gear >= maxG ? 0.93 : 0.91) - (state.gear === 1 ? 0.34 : 0.52));
@@ -2184,8 +2165,7 @@
   function pressShift() {
     if (state.phase !== 'racing' || state.gear >= state.maxGears) return;
     soundEngine.unlock();
-    const prof = getEngineAudioProfile();
-    const isPerfect = state.rpm >= 0.76 && state.rpm <= 0.94;
+    const prof = getEngineAudioProfile(), isPerfect = state.rpm >= 0.76 && state.rpm <= 0.94;
     state.shiftsDone++; if (isPerfect) state.shiftsPerfect++; else state.targetEt += 0.07;
     state.gear++; state.rpm = 0.48; state.exhaustFlash = 1;
     soundEngine.playShift(prof, isPerfect);
@@ -2194,8 +2174,7 @@
   }
 
   async function finishRace(isMT, tempHit) {
-    state.phase = 'idle'; state.raceRaf = null;
-    soundEngine.coastDown();
+    state.phase = 'idle'; state.raceRaf = null; soundEngine.coastDown();
     document.getElementById('shiftBtn').classList.add('hidden');
     document.getElementById('shiftBtn').classList.remove('shift-hot');
     updateShiftIndicators(false);
@@ -2361,9 +2340,7 @@
     const btn = document.getElementById('soundToggleBtn');
     if (btn) btn.textContent = state.soundOn ? '🔊' : '🔇';
     if (state.soundOn) {
-      soundEngine.unlock();
-      soundEngine.setMute(true);
-      soundEngine.playTreeBeep('yellow');
+      soundEngine.unlock(); soundEngine.setMute(true); soundEngine.playTreeBeep('yellow');
     } else {
       soundEngine.setMute(false);
     }
