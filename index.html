@@ -458,6 +458,411 @@
     exhaustFlash:0, smoke:[], soundOn:true
   };
 
+  /* === АУДИОДВИЖОК ПОД КАЖДЫЙ ТИП МОТОРА (Web Audio API) === */
+  function getEngineAudioProfile() {
+    const car = state.currentCar || {};
+    const engText = String(car.BaseEngine || '').toLowerCase();
+    const upg = String((state.user && state.user.EngSwap) || 'stock');
+
+    let type = 'v8_na';
+    let hasTurbo = /turbo|tt\b|td\b|duramax|detroit diesel/.test(engText);
+    let hasSC = /\bsc\b|supercharg/.test(engText);
+    let isDiesel = /duramax|diesel/.test(engText);
+    let isFlatPlane = /lt6/.test(engText);
+    let hasCam = upg === 'eng_cam_afm';
+    let stageGain = upg === 'stock' ? 1.0 : 1.15;
+
+    if (upg === 'eng_stroker_tt') {
+      type = 'v8_tt'; hasTurbo = true; hasSC = false; isDiesel = false; isFlatPlane = false; stageGain = 1.25;
+    } else if (upg === 'eng_supercharger') {
+      type = 'v8_sc'; hasSC = true; isDiesel = false; stageGain = 1.22;
+    } else if (upg === 'eng_swap_ls3') {
+      type = 'v8_na'; hasTurbo = false; hasSC = false; isDiesel = false; isFlatPlane = false; stageGain = 1.16;
+    } else if (isDiesel) {
+      type = 'diesel';
+    } else if (/i4|2\.0l|2\.5l|ltg|lsy|lcv/.test(engText)) {
+      type = hasTurbo ? 'i4_turbo' : 'i4_na';
+    } else if (/i5|3\.5l|3\.7l|l52|llr/.test(engText)) {
+      type = 'i5';
+    } else if (/v6|i6|3\.6l|3\.0l|3\.8l|4\.3l|4\.2l|2\.8l/.test(engText)) {
+      type = hasTurbo ? 'v6_turbo' : 'v6_na';
+    } else if (isFlatPlane) {
+      type = 'v8_fpc';
+    } else if (hasSC) {
+      type = 'v8_sc';
+    } else {
+      type = 'v8_na';
+    }
+
+    const presets = {
+      i4_turbo: { baseHz: 58, maxHz: 265, subMul: 0.5, harmMul: 2.0,  harm2Mul: 3.0,  w1: 'sawtooth', w2: 'triangle', fMin: 420, fMax: 3600, grit: 16, lopeHz: 12.0, lopeAmt: 0.04, turboVol: 0.16, scVol: 0,    popVol: 0.24, bovVol: 0.30, roarVol: 0.10 },
+      i4_na:    { baseHz: 60, maxHz: 255, subMul: 0.5, harmMul: 2.0,  harm2Mul: 3.0,  w1: 'sawtooth', w2: 'triangle', fMin: 390, fMax: 3200, grit: 13, lopeHz: 12.5, lopeAmt: 0.03, turboVol: 0,    scVol: 0,    popVol: 0.10, bovVol: 0,    roarVol: 0.08 },
+      i5:       { baseHz: 46, maxHz: 220, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.5,  w1: 'sawtooth', w2: 'sawtooth', fMin: 310, fMax: 2750, grit: 22, lopeHz: 9.2,  lopeAmt: 0.07, turboVol: 0,    scVol: 0,    popVol: 0.15, bovVol: 0,    roarVol: 0.11 },
+      v6_na:    { baseHz: 48, maxHz: 238, subMul: 0.5, harmMul: 1.5,  harm2Mul: 3.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 330, fMax: 3050, grit: 25, lopeHz: 10.2, lopeAmt: 0.06, turboVol: 0,    scVol: 0,    popVol: 0.18, bovVol: 0,    roarVol: 0.12 },
+      v6_turbo: { baseHz: 46, maxHz: 232, subMul: 0.5, harmMul: 1.5,  harm2Mul: 3.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 315, fMax: 2950, grit: 27, lopeHz: 10.0, lopeAmt: 0.06, turboVol: 0.17, scVol: 0,    popVol: 0.28, bovVol: 0.32, roarVol: 0.13 },
+      v8_na:    { baseHz: 32, maxHz: 158, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'square',   fMin: 195, fMax: 2050, grit: 38, lopeHz: 7.0,  lopeAmt: 0.17, turboVol: 0,    scVol: 0,    popVol: 0.36, bovVol: 0,    roarVol: 0.18 },
+      v8_sc:    { baseHz: 33, maxHz: 168, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'square',   fMin: 210, fMax: 2250, grit: 42, lopeHz: 7.4,  lopeAmt: 0.18, turboVol: 0,    scVol: 0.15, popVol: 0.40, bovVol: 0,    roarVol: 0.20 },
+      v8_tt:    { baseHz: 35, maxHz: 185, subMul: 0.5, harmMul: 1.5,  harm2Mul: 2.0,  w1: 'sawtooth', w2: 'square',   fMin: 230, fMax: 2550, grit: 45, lopeHz: 7.6,  lopeAmt: 0.18, turboVol: 0.20, scVol: 0,    popVol: 0.45, bovVol: 0.35, roarVol: 0.22 },
+      v8_fpc:   { baseHz: 46, maxHz: 278, subMul: 0.5, harmMul: 2.0,  harm2Mul: 3.0,  w1: 'sawtooth', w2: 'sawtooth', fMin: 350, fMax: 4000, grit: 34, lopeHz: 13.0, lopeAmt: 0.08, turboVol: 0,    scVol: 0,    popVol: 0.42, bovVol: 0,    roarVol: 0.17 },
+      diesel:   { baseHz: 25, maxHz: 108, subMul: 0.5, harmMul: 2.0,  harm2Mul: 4.0,  w1: 'square',   w2: 'sawtooth', fMin: 160, fMax: 1400, grit: 48, lopeHz: 15.5, lopeAmt: 0.24, turboVol: 0.22, scVol: 0,    popVol: 0.12, bovVol: 0.16, roarVol: 0.15 }
+    };
+
+    const p = Object.assign({ type, hasTurbo, hasSC, isDiesel, hasCam, stageGain }, presets[type] || presets.v8_na);
+    if (hasCam) { p.lopeAmt = Math.min(0.34, p.lopeAmt + 0.13); p.lopeHz = Math.max(5.0, p.lopeHz - 1.4); p.grit += 8; p.popVol += 0.10; }
+    if (upg === 'eng_intake_exhaust') { p.fMax += 320; p.popVol += 0.08; }
+    return p;
+  }
+
+  const soundEngine = (() => {
+    let ctx = null, master = null, comp = null, noiseBuf = null;
+    let eng = null, screech = null, coastTimer = null;
+
+    function makeDistCurve(amount) {
+      const k = Math.max(1, amount || 20), n = 1024, curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+      }
+      return curve;
+    }
+
+    function ensure() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) {
+        ctx = new AC();
+        comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 6;
+        comp.attack.value = 0.005; comp.release.value = 0.12;
+        master = ctx.createGain();
+        master.gain.value = state.soundOn ? 0.55 : 0;
+        comp.connect(master);
+        master.connect(ctx.destination);
+
+        const len = ctx.sampleRate * 2;
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.4));
+        }
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function unlock() {
+      const c = ensure();
+      if (!c) return;
+      try {
+        const b = c.createBuffer(1, 1, 22050);
+        const s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (e) {}
+    }
+
+    function setMute(on) {
+      if (!ctx || !master) return;
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(on ? 0.55 : 0, now, 0.03);
+      if (!on) stopAll();
+    }
+
+    function stopEngine(fadeSec = 0.22) {
+      clearTimeout(coastTimer); coastTimer = null;
+      if (!eng || !ctx) return;
+      const ref = eng; eng = null;
+      const now = ctx.currentTime;
+      try {
+        ref.outGain.gain.cancelScheduledValues(now);
+        ref.outGain.gain.setValueAtTime(Math.max(0.0001, ref.outGain.gain.value), now);
+        ref.outGain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+        const stopAt = now + fadeSec + 0.04;
+        [ref.osc1, ref.osc2, ref.osc3, ref.subOsc, ref.lopeOsc, ref.roarSrc, ref.turboOsc, ref.turboNoise, ref.scOsc1, ref.scOsc2].forEach(n => {
+          if (n) try { n.stop(stopAt); } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    function startEngine(profile) {
+      if (!state.soundOn) return;
+      const c = ensure();
+      if (!c) return;
+      clearTimeout(coastTimer); coastTimer = null;
+      if (eng && eng.profileType === profile.type && eng.hasCam === profile.hasCam) return;
+      stopEngine(0.08);
+
+      const now = c.currentTime;
+      const outGain = c.createGain();
+      outGain.gain.setValueAtTime(0.0001, now);
+      outGain.gain.linearRampToValueAtTime(0.42 * profile.stageGain, now + 0.08);
+      outGain.connect(comp);
+
+      const shaper = c.createWaveShaper();
+      shaper.curve = makeDistCurve(profile.grit);
+      shaper.oversample = '2x';
+
+      const mainFilter = c.createBiquadFilter();
+      mainFilter.type = 'lowpass';
+      mainFilter.Q.value = profile.type.startsWith('v8') ? 2.4 : 1.7;
+      mainFilter.frequency.setValueAtTime(profile.fMin, now);
+
+      const bodyGain = c.createGain();
+      bodyGain.gain.value = 0.62;
+
+      shaper.connect(mainFilter);
+      mainFilter.connect(bodyGain);
+      bodyGain.connect(outGain);
+
+      const osc1 = c.createOscillator(); osc1.type = profile.w1;
+      const osc2 = c.createOscillator(); osc2.type = profile.w2;
+      const osc3 = c.createOscillator(); osc3.type = 'triangle';
+      const subOsc = c.createOscillator(); subOsc.type = 'sine';
+
+      const g1 = c.createGain(); g1.gain.value = 0.45;
+      const g2 = c.createGain(); g2.gain.value = 0.30;
+      const g3 = c.createGain(); g3.gain.value = 0.16;
+      const gSub = c.createGain(); gSub.gain.value = profile.type.startsWith('v8') || profile.isDiesel ? 0.55 : 0.24;
+
+      osc1.connect(g1); g1.connect(shaper);
+      osc2.connect(g2); g2.connect(shaper);
+      osc3.connect(g3); g3.connect(shaper);
+      subOsc.connect(gSub); gSub.connect(mainFilter);
+
+      // Lope / pulse modulation (burble на V8, злой вал на cam, ровнее на I4)
+      const lopeOsc = c.createOscillator(); lopeOsc.type = 'sine';
+      lopeOsc.frequency.setValueAtTime(profile.lopeHz, now);
+      const lopeGain = c.createGain();
+      lopeGain.gain.setValueAtTime(profile.lopeAmt * 0.5, now);
+      lopeOsc.connect(lopeGain);
+      lopeGain.connect(bodyGain.gain);
+
+      // Exhaust air roar noise
+      const roarSrc = c.createBufferSource(); roarSrc.buffer = noiseBuf; roarSrc.loop = true;
+      const roarFilt = c.createBiquadFilter(); roarFilt.type = 'bandpass'; roarFilt.Q.value = 1.1;
+      roarFilt.frequency.setValueAtTime(profile.fMin * 1.1, now);
+      const roarGain = c.createGain(); roarGain.gain.setValueAtTime(0.02, now);
+      roarSrc.connect(roarFilt); roarFilt.connect(roarGain); roarGain.connect(outGain);
+
+      // Turbo whistle + air hiss
+      let turboOsc = null, turboNoise = null, turboFilt = null, turboGain = null;
+      if (profile.turboVol > 0) {
+        turboOsc = c.createOscillator(); turboOsc.type = 'sine';
+        turboOsc.frequency.setValueAtTime(1400, now);
+        turboNoise = c.createBufferSource(); turboNoise.buffer = noiseBuf; turboNoise.loop = true;
+        turboFilt = c.createBiquadFilter(); turboFilt.type = 'bandpass'; turboFilt.Q.value = 7.5;
+        turboFilt.frequency.setValueAtTime(2200, now);
+        turboGain = c.createGain(); turboGain.gain.setValueAtTime(0.0001, now);
+        const tOscG = c.createGain(); tOscG.gain.value = 0.28;
+        const tNoiseG = c.createGain(); tNoiseG.gain.value = 0.72;
+        turboOsc.connect(tOscG); tOscG.connect(turboGain);
+        turboNoise.connect(turboFilt); turboFilt.connect(tNoiseG); tNoiseG.connect(turboGain);
+        turboGain.connect(outGain);
+        turboOsc.start(now); turboNoise.start(now);
+      }
+
+      // Supercharger whine (LT4 / LSA / Whipple)
+      let scOsc1 = null, scOsc2 = null, scGain = null;
+      if (profile.scVol > 0) {
+        scOsc1 = c.createOscillator(); scOsc1.type = 'sawtooth';
+        scOsc2 = c.createOscillator(); scOsc2.type = 'sine';
+        const scFilt = c.createBiquadFilter(); scFilt.type = 'bandpass'; scFilt.Q.value = 4.2;
+        scFilt.frequency.setValueAtTime(1800, now);
+        scGain = c.createGain(); scGain.gain.setValueAtTime(0.0001, now);
+        const sg1 = c.createGain(); sg1.gain.value = 0.35;
+        const sg2 = c.createGain(); sg2.gain.value = 0.65;
+        scOsc1.connect(sg1); sg1.connect(scFilt);
+        scOsc2.connect(sg2); sg2.connect(scFilt);
+        scFilt.connect(scGain); scGain.connect(outGain);
+        scOsc1.start(now); scOsc2.start(now);
+        scOsc1._filt = scFilt;
+      }
+
+      osc1.start(now); osc2.start(now); osc3.start(now); subOsc.start(now); lopeOsc.start(now); roarSrc.start(now);
+
+      eng = {
+        profile, profileType: profile.type, hasCam: profile.hasCam,
+        outGain, mainFilter, bodyGain, lopeOsc, lopeGain,
+        osc1, osc2, osc3, subOsc, roarSrc, roarFilt, roarGain,
+        turboOsc, turboNoise, turboFilt, turboGain, scOsc1, scOsc2, scGain
+      };
+      updateEngine(0.20, 0.25);
+    }
+
+    function updateEngine(rpmNorm, loadNorm) {
+      if (!state.soundOn || !eng || !ctx) return;
+      const now = ctx.currentTime;
+      const p = eng.profile;
+      const r = clamp01(rpmNorm);
+      const load = clamp01(loadNorm);
+      const f = p.baseHz + Math.pow(r, 1.08) * (p.maxHz - p.baseHz);
+
+      eng.osc1.frequency.setTargetAtTime(f, now, 0.028);
+      eng.osc2.frequency.setTargetAtTime(f * p.harmMul * 1.004, now, 0.028);
+      eng.osc3.frequency.setTargetAtTime(f * p.harm2Mul * 0.997, now, 0.028);
+      eng.subOsc.frequency.setTargetAtTime(Math.max(20, f * p.subMul), now, 0.028);
+
+      const cutoff = p.fMin + Math.pow(r, 1.2) * (p.fMax - p.fMin) * (0.45 + load * 0.65);
+      eng.mainFilter.frequency.setTargetAtTime(cutoff, now, 0.035);
+      eng.outGain.gain.setTargetAtTime((0.18 + load * 0.34 + r * 0.14) * p.stageGain, now, 0.04);
+
+      // Lope сильнее на холостых и плавно сглаживается на высоких оборотах
+      eng.lopeOsc.frequency.setTargetAtTime(p.lopeHz + r * 14, now, 0.05);
+      eng.lopeGain.gain.setTargetAtTime(p.lopeAmt * (1 - r * 0.65), now, 0.05);
+
+      eng.roarFilt.frequency.setTargetAtTime(220 + r * 1450, now, 0.04);
+      eng.roarGain.gain.setTargetAtTime(p.roarVol * (0.2 + load * 0.85) * (0.35 + r * 0.65), now, 0.04);
+
+      if (eng.turboOsc && eng.turboGain) {
+        const boost = Math.max(0, (r - 0.22) / 0.78) * (0.35 + load * 0.65);
+        const tFreq = 1350 + boost * 3600;
+        eng.turboOsc.frequency.setTargetAtTime(tFreq, now, 0.05);
+        eng.turboFilt.frequency.setTargetAtTime(tFreq * 1.12, now, 0.05);
+        eng.turboGain.gain.setTargetAtTime(boost * p.turboVol, now, 0.05);
+      }
+
+      if (eng.scOsc1 && eng.scGain) {
+        const scFreq = 820 + Math.pow(r, 1.05) * 3550;
+        eng.scOsc1.frequency.setTargetAtTime(scFreq, now, 0.025);
+        eng.scOsc2.frequency.setTargetAtTime(scFreq * 1.5, now, 0.025);
+        if (eng.scOsc1._filt) eng.scOsc1._filt.frequency.setTargetAtTime(scFreq * 1.2, now, 0.03);
+        eng.scGain.gain.setTargetAtTime((0.15 + r * 0.85) * (0.25 + load * 0.75) * p.scVol, now, 0.035);
+      }
+    }
+
+    function coastDown() {
+      if (!eng || !ctx) return;
+      updateEngine(0.16, 0.12);
+      clearTimeout(coastTimer);
+      coastTimer = setTimeout(() => stopEngine(0.45), 950);
+    }
+
+    function startScreech() {
+      if (!state.soundOn) return;
+      const c = ensure(); if (!c || screech) return;
+      const now = c.currentTime;
+      const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 6.5; bp.frequency.setValueAtTime(1180, now);
+      const lfo = c.createOscillator(); lfo.frequency.value = 9.5;
+      const lfoG = c.createGain(); lfoG.gain.value = 140;
+      lfo.connect(lfoG); lfoG.connect(bp.frequency);
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+      src.connect(bp); bp.connect(gain); gain.connect(comp);
+      src.start(now); lfo.start(now);
+      screech = { src, lfo, gain };
+    }
+
+    function stopScreech() {
+      if (!screech || !ctx) return;
+      const ref = screech; screech = null;
+      const now = ctx.currentTime;
+      try {
+        ref.gain.gain.cancelScheduledValues(now);
+        ref.gain.gain.setValueAtTime(Math.max(0.0001, ref.gain.gain.value), now);
+        ref.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+        ref.src.stop(now + 0.18); ref.lfo.stop(now + 0.18);
+      } catch (e) {}
+    }
+
+    function playTreeBeep(kind) {
+      if (!state.soundOn) return;
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator(), g = c.createGain();
+      if (kind === 'green') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(1040, now);
+        g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.23);
+      } else if (kind === 'red') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(185, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.30);
+        g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.34);
+      } else {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(580, now);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g); g.connect(comp); osc.start(now); osc.stop(now + 0.10);
+      }
+    }
+
+    function playShift(profile, isPerfect) {
+      if (!state.soundOn) return;
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+
+      // Краткий провал тяги в момент переключения
+      if (eng) {
+        eng.outGain.gain.cancelScheduledValues(now);
+        eng.outGain.gain.setValueAtTime(0.14, now);
+        eng.outGain.gain.linearRampToValueAtTime(0.50 * profile.stageGain, now + 0.11);
+      }
+
+      // Отстрел выхлопа (у V8 громче и ниже, у I4/V6 короче и звонче)
+      if (profile.popVol > 0.05) {
+        const src = c.createBufferSource(); src.buffer = noiseBuf;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(profile.type.startsWith('v8') ? 210 : 420, now);
+        bp.Q.value = 1.4;
+        const g = c.createGain();
+        const vol = profile.popVol * (isPerfect ? 1.15 : 0.85);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        src.connect(bp); bp.connect(g); g.connect(comp);
+        src.start(now); src.stop(now + 0.14);
+
+        if (profile.type.startsWith('v8')) {
+          const thump = c.createOscillator(); thump.type = 'sine';
+          thump.frequency.setValueAtTime(105, now);
+          thump.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+          const tg = c.createGain();
+          tg.gain.setValueAtTime(vol * 0.85, now);
+          tg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          thump.connect(tg); tg.connect(comp);
+          thump.start(now); thump.stop(now + 0.13);
+        }
+      }
+
+      // Сброс турбины (BOV psssh / stututu) только для турбо-моторов
+      if (profile.bovVol > 0.05) {
+        const src = c.createBufferSource(); src.buffer = noiseBuf;
+        const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.Q.value = 3.2;
+        hp.frequency.setValueAtTime(3400, now);
+        hp.frequency.exponentialRampToValueAtTime(1450, now + 0.24);
+        const g = c.createGain();
+        const v = profile.bovVol;
+        // Лёгкий двойной флаттер сброса
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(v, now + 0.02);
+        g.gain.linearRampToValueAtTime(v * 0.28, now + 0.075);
+        g.gain.linearRampToValueAtTime(v * 0.72, now + 0.115);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        src.connect(hp); hp.connect(g); g.connect(comp);
+        src.start(now); src.stop(now + 0.26);
+      }
+    }
+
+    function stopAll() {
+      stopScreech();
+      stopEngine(0.12);
+    }
+
+    return { unlock, setMute, startEngine, updateEngine, coastDown, stopEngine, startScreech, stopScreech, playTreeBeep, playShift, stopAll };
+  })();
+
+  ['pointerdown', 'touchstart', 'click'].forEach(ev => {
+    window.addEventListener(ev, () => soundEngine.unlock(), { once: true, passive: true });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soundEngine.stopAll(); });
+
   function fmtNum(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
@@ -703,6 +1108,7 @@
   }
 
   function showTab(name) {
+    if (name !== 'race') soundEngine.stopAll();
     ['garage','tuning','race','top'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
     document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', ['garage','tuning','race','top'][i] === name));
     if (name === 'garage') renderStage();
@@ -787,7 +1193,6 @@
     } catch (e) { return fallback; }
   }
 
-  /* === ТОЧНЫЙ ПОИСК КОЛЁС ПО КОНТАКТУ ШИН (БЕЗ СМЕЩЕНИЯ НА ПОРОГИ И ТЕНИ) === */
   function detectWheelGeometry(data, w, h, minX, maxX, minY, maxY, car) {
     const bw = maxX - minX, bh = maxY - minY;
     const f1 = (Number(car && car.WheelFrontX) || 23) / 100;
@@ -971,13 +1376,10 @@
             const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
             const [ph, ps, pv, chroma] = rgbToHsv(r, g, b);
             if (pv < 0.06) continue;
-
-            // Исключаем только внутренность металлических дисков (строго внутри шины, не задевая арки)
             const inRim =
               Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rRim * 0.94 ||
               Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rRim * 0.94;
             if (inRim && chroma < 0.22) continue;
-
             const hueKeep = 1 - smoothstep(0.085, 0.19, hueDist(ph, bodyH));
             if (hueKeep <= 0.01) continue;
             let mask = hueKeep * smoothstep(0.032, 0.105, chroma) * smoothstep(0.075, 0.22, ps) * smoothstep(0.06, 0.16, pv);
@@ -994,56 +1396,35 @@
         const glassX0 = isLongGlass ? 0.08 : (isPickup ? 0.30 : 0.17);
         const glassX1 = isLongGlass ? 0.78 : (isPickup ? 0.75 : 0.73);
         const glassY1 = isLongGlass ? 0.47 : 0.45;
+        const lumArr = new Float32Array(total), open = new Uint8Array(total), winMask = new Uint8Array(total), lampMask = new Uint8Array(total);
 
-        const lumArr = new Float32Array(total);
-        const open = new Uint8Array(total);
-        const winMask = new Uint8Array(total);
-        const lampMask = new Uint8Array(total);
-
-        for (let y = minY; y <= maxY; y++) {
-          for (let x = minX; x <= maxX; x++) {
-            const p = y * w + x, idx = p * 4;
-            if (orig[idx + 3] < 25) continue;
-            lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
-          }
+        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+          const p = y * w + x, idx = p * 4;
+          if (orig[idx + 3] < 25) continue;
+          lumArr[p] = (0.299 * orig[idx] + 0.587 * orig[idx + 1] + 0.114 * orig[idx + 2]) / 255;
         }
 
-        // Поколоночная маска боковых стёкол (от верхней тёмной кромки окна до подоконной линии двери)
-        const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0));
-        const gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
+        const gx0Px = Math.max(minX, Math.floor(minX + bw * glassX0)), gx1Px = Math.min(maxX, Math.ceil(minX + bw * glassX1));
         const maxWinYPx = Math.min(maxY, Math.ceil(minY + bh * glassY1));
         const darkWinThresh = bodyL > 0.38 ? Math.min(0.38, bodyL * 0.50) : 0.16;
         const lowerGlassMax = bodyL > 0.38 ? Math.min(0.68, bodyL * 0.76) : 0.24;
 
         for (let x = gx0Px; x <= gx1Px; x++) {
           let topY = -1;
-          for (let y = minY; y <= maxWinYPx; y++) {
-            if (orig[(y * w + x) * 4 + 3] > 140) { topY = y; break; }
-          }
+          for (let y = minY; y <= maxWinYPx; y++) { if (orig[(y * w + x) * 4 + 3] > 140) { topY = y; break; } }
           if (topY === -1) continue;
           const roofSkip = topY + Math.max(3, Math.round(bh * 0.045));
           let winStart = -1;
-          for (let y = roofSkip; y <= maxWinYPx; y++) {
-            const p = y * w + x;
-            if (orig[p * 4 + 3] > 140 && lumArr[p] < darkWinThresh) { winStart = y; break; }
-          }
+          for (let y = roofSkip; y <= maxWinYPx; y++) { const p = y * w + x; if (orig[p * 4 + 3] > 140 && lumArr[p] < darkWinThresh) { winStart = y; break; } }
           if (winStart === -1) continue;
           let winEnd = -1;
-          for (let y = maxWinYPx; y >= winStart; y--) {
-            const p = y * w + x;
-            if (orig[p * 4 + 3] > 140 && lumArr[p] < lowerGlassMax) { winEnd = y; break; }
-          }
+          for (let y = maxWinYPx; y >= winStart; y--) { const p = y * w + x; if (orig[p * 4 + 3] > 140 && lumArr[p] < lowerGlassMax) { winEnd = y; break; } }
           if (winEnd > winStart + 2) {
-            const yFrom = Math.max(minY, winStart - 1);
-            const yTo = Math.min(maxY, winEnd + 1);
-            for (let y = yFrom; y <= yTo; y++) winMask[y * w + x] = 1;
+            for (let y = Math.max(minY, winStart - 1); y <= Math.min(maxY, winEnd + 1); y++) winMask[y * w + x] = 1;
           }
         }
 
-        // Маска передней оптики (фар) и решётки радиатора по локальному контрасту и тёмной окантовке
-        const lx0 = Math.max(minX, Math.floor(minX + bw * 0.84));
-        const ly0 = Math.max(minY, Math.floor(minY + bh * 0.42));
-        const ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
+        const lx0 = Math.max(minX, Math.floor(minX + bw * 0.84)), ly0 = Math.max(minY, Math.floor(minY + bh * 0.42)), ly1 = Math.min(maxY, Math.ceil(minY + bh * 0.78));
         for (let y = ly0; y <= ly1; y++) {
           const ny = (y - minY) / bh;
           for (let x = lx0; x <= maxX; x++) {
@@ -1051,25 +1432,19 @@
             if (orig[p * 4 + 3] < 80) continue;
             const nx = (x - minX) / bw;
             let lo = 1, hi = 0;
-            const yA = Math.max(minY, y - 2), yB = Math.min(maxY, y + 2);
-            const xA = Math.max(minX, x - 2), xB = Math.min(maxX, x + 2);
-            for (let yy = yA; yy <= yB; yy++) for (let xx = xA; xx <= xB; xx++) {
-              const q = yy * w + xx;
-              if (orig[q * 4 + 3] < 80) continue;
-              const l = lumArr[q];
-              if (l < lo) lo = l; if (l > hi) hi = l;
-            }
-            const inHeadlightBand = ny >= 0.43 && ny <= 0.67 && nx >= 0.85;
-            const inGrilleEdge = nx >= 0.935 && ny >= 0.45 && ny <= 0.78;
+            for (let yy = Math.max(minY, y - 2); yy <= Math.min(maxY, y + 2); yy++)
+              for (let xx = Math.max(minX, x - 2); xx <= Math.min(maxX, x + 2); xx++) {
+                const q = yy * w + xx;
+                if (orig[q * 4 + 3] < 80) continue;
+                const l = lumArr[q]; if (l < lo) lo = l; if (l > hi) hi = l;
+              }
+            const inHeadlightBand = ny >= 0.43 && ny <= 0.67 && nx >= 0.85, inGrilleEdge = nx >= 0.935 && ny >= 0.45 && ny <= 0.78;
             if (bodyL > 0.38) {
               if (inHeadlightBand && (hi - lo) > 0.25 && lo < bodyL * 0.50) lampMask[p] = 1;
               else if (inGrilleEdge && lo < bodyL * 0.44) lampMask[p] = 1;
-            } else {
-              if (inHeadlightBand && lumArr[p] > Math.max(0.42, bodyL * 1.65)) lampMask[p] = 1;
-            }
+            } else if (inHeadlightBand && lumArr[p] > Math.max(0.42, bodyL * 1.65)) lampMask[p] = 1;
           }
         }
-        // Мягкое расширение маски фары на примыкающие прозрачные линзы (не задевая гладкий капот)
         for (let pass = 0; pass < 2; pass++) {
           const nextLamp = lampMask.slice();
           for (let y = ly0 + 1; y < ly1; y++) {
@@ -1093,16 +1468,14 @@
           for (let x = minX; x <= maxX; x++) {
             const p = y * w + x, a = orig[p * 4 + 3];
             if (a < 130 || winMask[p] || lampMask[p]) continue;
-            const lum = lumArr[p], nx = (x - minX) / bw;
+            const lum = lumArr[p];
             if (bodyL > 0.38) {
               if (lum <= barrierLum) continue;
               if (ny > 0.88 && lum < bodyL * 0.48) continue;
               open[p] = 1;
             } else {
-              const inRim =
-                Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rOuter * 0.96 ||
-                Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rOuter * 0.96;
-              if (inRim) continue;
+              if (Math.hypot(x - wheels[0].cx, y - wheels[0].cy) < wheels[0].rOuter * 0.96 ||
+                  Math.hypot(x - wheels[1].cx, y - wheels[1].cy) < wheels[1].rOuter * 0.96) continue;
               if (lum > 0.07) open[p] = 1;
             }
           }
@@ -1140,8 +1513,7 @@
             const m = compMeta[l];
             if (m.area < mainArea * 0.025) continue;
             const topNy = (m.cMinY - minY) / bh, botNy = (m.cMaxY - minY) / bh;
-            const leftNx = (m.cMinX - minX) / bw, rightNx = (m.cMaxX - minX) / bw;
-            const midNx = (leftNx + rightNx) * 0.5;
+            const leftNx = (m.cMinX - minX) / bw, rightNx = (m.cMaxX - minX) / bw, midNx = (leftNx + rightNx) * 0.5;
             if (topNy > 0.45 && (rightNx - leftNx) < 0.27 && (botNy - topNy) < 0.55 && (midNx < 0.40 || midNx > 0.60)) continue;
             keepComp[l] = 1;
           }
@@ -1168,19 +1540,15 @@
             if (!bodyBin[p] || winMask[p] || lampMask[p]) continue;
             const idx = p * 4, a = orig[idx + 3];
             if (a < 25) continue;
-            const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255;
-            const lum = lumArr[p];
+            const r = orig[idx] / 255, g = orig[idx + 1] / 255, b = orig[idx + 2] / 255, lum = lumArr[p];
             let mask = smoothstep(darkCutLo, darkCutHi, lum);
             if (mask <= 0.01) continue;
             if (ny > 0.85) mask *= 1 - smoothstep(0.85, 0.94, ny) * (1 - smoothstep(0.30, 0.54, lum));
             if (a < 185 && lum < 0.32) mask *= smoothstep(85, 185, a);
-
-            // Мягкая граница на стыке со стёклами и фарами
             if (x > minX && x < maxX && y > minY && y < maxY) {
               if (winMask[p - 1] || winMask[p + 1] || winMask[p - w] || winMask[p + w]) mask *= 0.35;
               if (lampMask[p - 1] || lampMask[p + 1] || lampMask[p - w] || lampMask[p + w]) mask *= 0.35;
             }
-
             const redLead = r - Math.max(g, b), amberLead = Math.min(r - b, g - b);
             if (redLead > 0.12) mask *= 1 - smoothstep(0.12, 0.24, redLead);
             else if (amberLead > 0.16 && r > g) mask *= 1 - smoothstep(0.16, 0.28, amberLead);
@@ -1448,6 +1816,7 @@
   function onTransChange() {
     const car = state.cars.find(c => String(c.ID) === String(document.getElementById('carTransSelect').value));
     if (!car) return;
+    soundEngine.stopAll();
     state.currentCar = car;
     state.paintDraft = getCarPaint(car.ID);
     const drives = String(car.Drivetrain || 'RWD').split('/').map(s => s.trim()).filter(Boolean);
@@ -1648,6 +2017,7 @@
     const res = await apiPost({ action:'buyUpgrade', userId:state.user.UserID, sessionToken:state.sessionToken, itemId });
     if (!res || !res.ok) { alert((res && res.error) || 'Ошибка'); return; }
     state.user.Credits = res.credits; state.user[res.field] = res.value;
+    soundEngine.stopAll();
     saveAuth(state.user, state.sessionToken);
   }
 
@@ -1674,11 +2044,18 @@
   function startBurn(e) {
     if (e) e.preventDefault();
     if (state.phase === 'racing' || state.burnTimer) return;
+    soundEngine.unlock();
+    const prof = getEngineAudioProfile();
+    soundEngine.startEngine(prof);
+    soundEngine.startScreech();
     state.isBurning = true;
     state.burnTimer = setInterval(() => {
       state.temp = Math.min(110, state.temp + 2);
       document.getElementById('tempBar').style.width = (state.temp / 110 * 100) + '%';
       document.getElementById('tempLabel').textContent = `${Math.round(state.temp)} °C`;
+      const burnRpm = 0.68 + Math.sin(performance.now() * 0.025) * 0.09;
+      document.getElementById('rpmBar').style.width = `${Math.round(burnRpm * 100)}%`;
+      soundEngine.updateEngine(burnRpm, 0.85);
       const drive = String(state.selectedDrive || 'RWD'), rect = state.carDrawRect;
       const rearX = rect.x + rect.w * 0.21, frontX = rect.x + rect.w * 0.79, tireY = rect.groundY - 3;
       if (drive.indexOf('FWD') !== -1) spawnSmoke(frontX, tireY, 2);
@@ -1688,7 +2065,13 @@
     }, 65);
   }
   function stopBurn() {
+    const wasBurning = state.isBurning;
     state.isBurning = false; clearInterval(state.burnTimer); state.burnTimer = null;
+    soundEngine.stopScreech();
+    if (wasBurning && state.phase === 'idle') {
+      document.getElementById('rpmBar').style.width = '14%';
+      soundEngine.coastDown();
+    }
     if (state.smoke.length) {
       const fade = () => { if (state.isBurning || state.phase === 'racing' || !state.smoke.length) return; stepSmoke(); drawStrip(); if (state.smoke.length) requestAnimationFrame(fade); };
       requestAnimationFrame(fade);
@@ -1696,6 +2079,7 @@
   }
   function startTree() {
     if (!state.currentCar) return;
+    soundEngine.unlock();
     stopBurn();
     if (state.raceRaf) { cancelAnimationFrame(state.raceRaf); state.raceRaf = null; }
     state.timers.forEach(clearTimeout); state.timers = [];
@@ -1714,21 +2098,47 @@
     document.getElementById('raceStatus').textContent = 'Готовность на старте... ждите зелёный!';
     updateShiftIndicators(false); drawStrip();
 
+    const prof = getEngineAudioProfile();
+    soundEngine.startEngine(prof);
+    soundEngine.updateEngine(0.26, 0.35);
+
     const delay = 700 + Math.floor(Math.random() * 2300), mode = document.getElementById('treeMode').value, step = mode === 'pro' ? 400 : 500;
-    if (mode === 'pro') state.timers.push(setTimeout(() => ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow')), delay));
-    else ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => document.getElementById(id).classList.add('yellow'), delay + i * step)));
-    state.timers.push(setTimeout(() => { document.getElementById('bg').classList.add('green'); state.greenAt = performance.now(); document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!'; }, delay + (mode === 'pro' ? 400 : 1500)));
+    if (mode === 'pro') {
+      state.timers.push(setTimeout(() => {
+        ['b1','b2','b3'].forEach(id => document.getElementById(id).classList.add('yellow'));
+        soundEngine.playTreeBeep('yellow');
+        soundEngine.updateEngine(0.40, 0.55);
+      }, delay));
+    } else {
+      ['b1','b2','b3'].forEach((id, i) => state.timers.push(setTimeout(() => {
+        document.getElementById(id).classList.add('yellow');
+        soundEngine.playTreeBeep('yellow');
+        soundEngine.updateEngine(0.30 + i * 0.06, 0.42 + i * 0.08);
+      }, delay + i * step)));
+    }
+    state.timers.push(setTimeout(() => {
+      document.getElementById('bg').classList.add('green');
+      state.greenAt = performance.now();
+      document.getElementById('raceStatus').textContent = 'ЗЕЛЁНЫЙ! ГАЗ!';
+      soundEngine.playTreeBeep('green');
+    }, delay + (mode === 'pro' ? 400 : 1500)));
   }
 
   function pressGas() {
     if (state.phase !== 'staging') return;
+    soundEngine.unlock();
+    const prof = getEngineAudioProfile();
     if (!state.greenAt) {
       state.timers.forEach(clearTimeout); state.timers = [];
       document.getElementById('br').classList.add('red'); document.getElementById('raceStatus').textContent = 'ФАЛЬСТАРТ!';
-      state.phase = 'idle'; return;
+      state.phase = 'idle';
+      soundEngine.playTreeBeep('red');
+      soundEngine.coastDown();
+      return;
     }
     state.rtMs = Math.max(30, Math.round(performance.now() - state.greenAt));
     state.phase = 'racing'; state.etStart = performance.now(); state.gear = 1; state.rpm = 0.34; state.shiftsDone = 0; state.shiftsPerfect = 0;
+    soundEngine.startEngine(prof);
     const st = getBuildStats(), pw = st.hp / st.weight, tempHit = state.temp >= 65 && state.temp <= 85;
     state.targetEt = Math.max(5.65, (15.8 - pw * 17.5 - st.bonusEt) + (tempHit ? 0 : 0.35) + Math.random() * 0.16);
     state.targetTrap = Math.round(145 + pw * 230 + st.bonusEt * 18);
@@ -1747,11 +2157,16 @@
         state.rpm = Math.min(0.99, state.rpm + ((0.82 / (dur / 1000)) * (maxG * 0.92) / (0.72 + state.gear * 0.24)) * dt);
       } else {
         let targetGear = 1; for (let i = 0; i < shiftPoints.length; i++) if (p >= shiftPoints[i]) targetGear = i + 2;
-        if (targetGear > state.gear) { state.gear = targetGear; state.exhaustFlash = 1; }
+        if (targetGear > state.gear) {
+          state.gear = targetGear;
+          state.exhaustFlash = 1;
+          soundEngine.playShift(prof, true);
+        }
         const segStart = state.gear === 1 ? 0 : shiftPoints[state.gear - 2], segEnd = state.gear >= maxG ? 1 : shiftPoints[state.gear - 1];
         const segP = clamp01((p - segStart) / Math.max(0.05, segEnd - segStart));
         state.rpm = (state.gear === 1 ? 0.34 : 0.52) + segP * ((state.gear >= maxG ? 0.93 : 0.91) - (state.gear === 1 ? 0.34 : 0.52));
       }
+      soundEngine.updateEngine(state.rpm, 1.0);
       if (state.exhaustFlash > 0) state.exhaustFlash = Math.max(0, state.exhaustFlash - dt * 6);
       if (p < 0.14) spawnSmoke(state.carDrawRect.x + state.carDrawRect.w * 0.21, state.carDrawRect.groundY - 3, 1);
       stepSmoke();
@@ -1768,15 +2183,19 @@
 
   function pressShift() {
     if (state.phase !== 'racing' || state.gear >= state.maxGears) return;
+    soundEngine.unlock();
+    const prof = getEngineAudioProfile();
     const isPerfect = state.rpm >= 0.76 && state.rpm <= 0.94;
     state.shiftsDone++; if (isPerfect) state.shiftsPerfect++; else state.targetEt += 0.07;
     state.gear++; state.rpm = 0.48; state.exhaustFlash = 1;
+    soundEngine.playShift(prof, isPerfect);
     document.getElementById('hudGear').textContent = `${state.gear}`;
     updateShiftIndicators(true);
   }
 
   async function finishRace(isMT, tempHit) {
     state.phase = 'idle'; state.raceRaf = null;
+    soundEngine.coastDown();
     document.getElementById('shiftBtn').classList.add('hidden');
     document.getElementById('shiftBtn').classList.remove('shift-hot');
     updateShiftIndicators(false);
@@ -1941,6 +2360,13 @@
     state.soundOn = !state.soundOn;
     const btn = document.getElementById('soundToggleBtn');
     if (btn) btn.textContent = state.soundOn ? '🔊' : '🔇';
+    if (state.soundOn) {
+      soundEngine.unlock();
+      soundEngine.setMute(true);
+      soundEngine.playTreeBeep('yellow');
+    } else {
+      soundEngine.setMute(false);
+    }
   }
 
   async function loadBootstrap() {
