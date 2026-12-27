@@ -2752,14 +2752,11 @@ function drawWheelSpinOverlay(ctx, rect, angle, speedKmh) {
   const baseR = Math.min(rect.h * 0.165, rect.w * 0.088);
   const r = Math.max(7, baseR * (ov?.rMul ?? 1));
 
-  // Ось колеса: берем центр по геометрии rect и не даем уйти ниже groundY
- const groundY = Number.isFinite(rect.groundY) ? rect.groundY : (rect.y + rect.h);
-const wheelR = Math.min(rect.h * 0.165, rect.w * 0.088);
-const y = ov?.y != null ? rect.y + rect.h * ov.y : (groundY - wheelR * 1.15);
-    ? rect.y + rect.h * ov.y
-    : Math.min(groundY - r * 0.92, wheelCenterY);
+  // Ось колеса: от groundY вверх с учётом радиуса (или переопределение из WHEEL_OVERRIDES)
+  const groundY = Number.isFinite(rect.groundY) ? rect.groundY : (rect.y + rect.h);
+  const y = ov?.y != null ? rect.y + rect.h * ov.y : (groundY - r * 1.15);
 
-const xRatios = ov?.x ?? [0.255, 0.805];
+  const xRatios = ov?.x ?? [0.255, 0.805];
   const wheelsX = [rect.x + rect.w * xRatios[0], rect.x + rect.w * xRatios[1]];
 
   const safeAngle = Number.isFinite(angle) ? angle : 0;
@@ -2771,7 +2768,6 @@ const xRatios = ov?.x ?? [0.255, 0.805];
   ctx.lineWidth = burning ? 0.85 : 1;
 
   for (const wx of wheelsX) {
-    // На бёрнауте рисуем только короткие дуги/спицы, чтобы не спорило с рисунком диска
     if (!burning) {
       ctx.beginPath();
       ctx.arc(wx, y, r * 0.78, 0, Math.PI * 2);
@@ -2790,6 +2786,7 @@ const xRatios = ov?.x ?? [0.255, 0.805];
   }
   ctx.restore();
 }
+
 
   
   function parseLbNum(v, fb) { const n = Number(String(v == null ? '' : v).trim().replace(',', '.')); return isNaN(n) ? fb : n; }
