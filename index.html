@@ -1543,6 +1543,7 @@
     const img = state.carImg;
     if (!img || !img.naturalWidth || !img.naturalHeight) return null;
     const car = state.currentCar || {};
+    if (isNrBuild(car)) return img;
     const paint = normalizePaint(paintCfg);
     const bodyPreset = paint.body, rimPreset = paint.rims;
     const needBody = bodyPreset && bodyPreset.mode !== 'stock' && bodyPreset.id !== 'stock';
@@ -1982,18 +1983,32 @@
     return off;
   }
 
-  function refreshAppliedSprite() {
-    const carId = state.currentCar ? state.currentCar.ID : '';
-    state.paintedImg = buildPaintedCanvas(getCarPaint(carId));
-    state.previewPaintedImg = (state.shopCat === 'paint' && state.paintDraft) ? buildPaintedCanvas(state.paintDraft) : state.paintedImg;
+function refreshAppliedSprite() {
+  const car = state.currentCar;
+  if (isNrBuild(car)) {
+    state.paintedImg = null;
+    state.previewPaintedImg = null;
     renderStage(); drawStrip();
+    return;
   }
+  const carId = car ? car.ID : '';
+  state.paintedImg = buildPaintedCanvas(getCarPaint(carId));
+  state.previewPaintedImg = (state.shopCat === 'paint' && state.paintDraft) ? buildPaintedCanvas(state.paintDraft) : state.paintedImg;
+  renderStage(); drawStrip();
+}
 
-  function refreshPreviewSprite() {
-    if (!state.paintDraft) state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : '');
-    state.previewPaintedImg = buildPaintedCanvas(state.paintDraft);
-    drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 102, state.previewPaintedImg || state.carImg);
+function refreshPreviewSprite() {
+  const car = state.currentCar;
+  if (isNrBuild(car)) {
+    state.previewPaintedImg = null;
+    drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 102, state.carImg);
+    return;
   }
+  if (!state.paintDraft) state.paintDraft = getCarPaint(car ? car.ID : '');
+  state.previewPaintedImg = buildPaintedCanvas(state.paintDraft);
+  drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 102, state.previewPaintedImg || state.carImg);
+}
+
 
   async function ensureReadableSpriteForPaint() {
     const car = state.currentCar; if (!car || !car.PhotoURL) return;
@@ -2299,18 +2314,39 @@
     ctx.drawImage(sprite, sx, sy, cropW, cropH, drawX, drawY, dw, dh);
   }
 
-  function renderStage() {
-    drawSpriteToCanvas(document.getElementById('stageCanvas'), 206, 132, state.paintedImg || state.carImg);
-    drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 102, state.previewPaintedImg || state.paintedImg || state.carImg);
-  }
+function renderStage() {
+  const locked = isNrBuild(state.currentCar);
+  const stageSprite = locked ? state.carImg : (state.paintedImg || state.carImg);
+  const paintSprite = locked ? state.carImg : (state.previewPaintedImg || state.paintedImg || state.carImg);
+  drawSpriteToCanvas(document.getElementById('stageCanvas'), 206, 132, stageSprite);
+  drawSpriteToCanvas(document.getElementById('paintStageCanvas'), 152, 102, paintSprite);
+}
 
-  function setShopCat(cat) {
-    state.shopCat = cat;
-    const cats = ['engine','trans','tires','wheels','drop','paint'];
-    document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => el.classList.toggle('active', cats[i] === cat));
-    if (cat === 'paint') { state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : ''); state.previewPaintedImg = state.paintedImg; }
-    renderShop(); if (cat === 'paint') renderStage();
+
+function setShopCat(cat) {
+  const locked = isNrBuild(state.currentCar);
+  if (locked && (cat === 'paint' || cat === 'wheels')) {
+    cat = 'engine';
   }
+  state.shopCat = cat;
+  const cats = ['engine','trans','tires','wheels','drop','paint'];
+  document.querySelectorAll('#catBar .cat-pill').forEach((el, i) => {
+    const isLockedCat = locked && (cats[i] === 'paint' || cats[i] === 'wheels');
+    el.style.display = isLockedCat ? 'none' : '';
+    el.classList.toggle('active', cats[i] === cat);
+  });
+  if (locked) {
+    state.paintDraft = null;
+    state.previewPaintedImg = null;
+    state.paintedImg = null;
+  } else if (cat === 'paint') {
+    state.paintDraft = getCarPaint(state.currentCar ? state.currentCar.ID : '');
+    state.previewPaintedImg = state.paintedImg;
+  }
+  renderShop();
+  if (!locked && cat === 'paint') renderStage();
+}
+
 
   function getBuildStats() {
     const car = state.currentCar || { BaseHP:300, BaseWeightKg:1800, Layout:'longitudinal' }, u = state.user || {};
@@ -2739,6 +2775,13 @@ function getWheelOverride(carKey) {
     if (norm.includes(k)) return v;
   }
   return null;
+}
+
+  function isNrBuild(car) {
+  if (!car) return false;
+  const brand = String(car.brand || car.Brand || state.selectedBrand || '').trim().toLowerCase();
+  const id = String(car.id || car.ID || state.selectedCarId || '').trim().toLowerCase();
+  return brand === 'nr builds' || brand === 'nr_builds' || id.startsWith('nr_');
 }
 
   
